@@ -1,0 +1,1096 @@
+{
+  "id": "BookTools00000001",
+  "name": "Booking 3/6: booking tools (called by the agent)",
+  "nodes": [
+    {
+      "id": "6035e155-7b7f-4dfa-854f-5133c712edf9",
+      "name": "1 · Check the call",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        -130
+      ],
+      "parameters": {
+        "content": "## 1 · Check the call\nEvery argument checked against the business rules",
+        "width": 1020,
+        "height": 290,
+        "color": 5
+      }
+    },
+    {
+      "id": "5994baf9-8d07-40f9-8dad-ecd415848bf6",
+      "name": "2 · Answer, free times, own bookings",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1040,
+        -130
+      ],
+      "parameters": {
+        "content": "## 2 · Answer, free times, own bookings\nRefusals answered in place; reads only",
+        "width": 420,
+        "height": 690,
+        "color": 4
+      }
+    },
+    {
+      "id": "61fb74e6-ca62-4718-8329-d7f9ed50069e",
+      "name": "3 · Book: Postgres decides",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        630
+      ],
+      "parameters": {
+        "content": "## 3 · Book: Postgres decides\n`book_slot()`: the exclusion constraint picks one winner",
+        "width": 1020,
+        "height": 470,
+        "color": 6
+      }
+    },
+    {
+      "id": "f7d19edd-79de-455e-8567-045e5faceab8",
+      "name": "4 · Cancel own bookings only",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1040,
+        630
+      ],
+      "parameters": {
+        "content": "## 4 · Cancel own bookings only\nMatches id AND chat_id; other ids read as not found",
+        "width": 1020,
+        "height": 470,
+        "color": 3
+      }
+    },
+    {
+      "id": "bb8ad22c-511f-4e79-88b2-01ed5af3855e",
+      "name": "5 · Hand over to a person",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1540,
+        -130
+      ],
+      "parameters": {
+        "content": "## 5 · Hand over to a person\nBot paused for this chat; staff group alerted",
+        "width": 620,
+        "height": 490,
+        "color": 2
+      }
+    },
+    {
+      "id": "3d82fc1b-2bd8-445e-8ea0-f9509e6ee247",
+      "name": "About",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1540,
+        400
+      ],
+      "parameters": {
+        "content": "## Booking tools\nCalled by the agent's tool nodes. **Validate tool call** checks every argument against the business rules and answers refusals itself; only clean values reach SQL. **Postgres decides** bookings: `book_slot()` inserts under an exclusion constraint, so two customers cannot get one slot. Cancelling matches `id AND chat_id`.",
+        "width": 600,
+        "height": 220,
+        "color": 7
+      }
+    },
+    {
+      "id": "adb04a95-b0a2-4cd4-86fd-a51b33a982f4",
+      "name": "Tool call",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "inputSource": "passthrough"
+      }
+    },
+    {
+      "id": "dfb0b3e6-3535-4466-8285-f6f525d34358",
+      "name": "Config",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        200,
+        0
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "fd2ddeae-6045-4a8c-8262-c49189683aca",
+              "name": "businessName",
+              "type": "string",
+              "value": "={{ $env.BUSINESS_NAME || 'Northside Barbers' }}"
+            },
+            {
+              "id": "b4e142c8-2665-4d02-8a53-d75e5a1760e0",
+              "name": "businessAddress",
+              "type": "string",
+              "value": "={{ $env.BUSINESS_ADDRESS || 'Kerkstraat 12, Amsterdam' }}"
+            },
+            {
+              "id": "c881d9ca-66ea-4054-872d-b6606edcabed",
+              "name": "businessPhone",
+              "type": "string",
+              "value": "={{ $env.BUSINESS_PHONE || '+31 20 123 4567' }}"
+            },
+            {
+              "id": "ddcb5a1d-797c-4d0d-8c35-5934662ffae8",
+              "name": "timezone",
+              "type": "string",
+              "value": "={{ $env.BUSINESS_TIMEZONE || 'Europe/Amsterdam' }}"
+            },
+            {
+              "id": "736fdf56-2a45-43a1-87b8-c3b017fdf033",
+              "name": "currency",
+              "type": "string",
+              "value": "={{ $env.CURRENCY || 'EUR' }}"
+            },
+            {
+              "id": "c981ba16-268d-46bb-8286-ca0ad14420d7",
+              "name": "nowLocal",
+              "type": "string",
+              "value": "={{ $now.setZone($env.BUSINESS_TIMEZONE || 'Europe/Amsterdam').toFormat(\"yyyy-MM-dd'T'HH:mm\") }}"
+            },
+            {
+              "id": "639bfeed-0b28-4e80-8e46-1c9c9bf8ef51",
+              "name": "slotStepMinutes",
+              "type": "number",
+              "value": "={{ Number($env.SLOT_STEP_MINUTES || 30) }}"
+            },
+            {
+              "id": "df1d5dec-c0ca-4256-8a6f-becec2d939e5",
+              "name": "minLeadMinutes",
+              "type": "number",
+              "value": "={{ Number($env.MIN_LEAD_MINUTES || 120) }}"
+            },
+            {
+              "id": "dd6a9d2b-d1b5-485b-81a3-85580549d4bd",
+              "name": "maxDaysAhead",
+              "type": "number",
+              "value": "={{ Number($env.MAX_DAYS_AHEAD || 60) }}"
+            },
+            {
+              "id": "8863a088-cf1a-4ec1-848a-9c995b66da18",
+              "name": "cancelNoticeMinutes",
+              "type": "number",
+              "value": "={{ Number($env.CANCEL_NOTICE_MINUTES || 120) }}"
+            },
+            {
+              "id": "3a70cd9e-c7e3-41fc-8c74-0af0542abf19",
+              "name": "maxActiveBookings",
+              "type": "number",
+              "value": "={{ Number($env.MAX_ACTIVE_BOOKINGS || 3) }}"
+            },
+            {
+              "id": "3640e781-d687-4877-8dfd-74805ed41059",
+              "name": "reminderHours",
+              "type": "number",
+              "value": "={{ Number($env.REMINDER_HOURS || 24) }}"
+            },
+            {
+              "id": "b6b26b35-6ce4-4e0d-8a5e-3aff2808868e",
+              "name": "rateLimitPerMinute",
+              "type": "number",
+              "value": "={{ Number($env.RATE_LIMIT_PER_MINUTE || 8) }}"
+            },
+            {
+              "id": "3f8de4fe-d1ff-4b57-8615-77767c2e5196",
+              "name": "maxMessageChars",
+              "type": "number",
+              "value": "={{ Number($env.MAX_MESSAGE_CHARS || 1000) }}"
+            },
+            {
+              "id": "0f2982be-4a36-40c8-805a-beace756af9c",
+              "name": "handoffPauseMinutes",
+              "type": "number",
+              "value": "={{ Number($env.HANDOFF_PAUSE_MINUTES || 120) }}"
+            },
+            {
+              "id": "63e2ba04-893f-425e-89a8-32dfdf783525",
+              "name": "leaseSeconds",
+              "type": "number",
+              "value": "={{ Number($env.LEASE_SECONDS || 300) }}"
+            },
+            {
+              "id": "ca9e5b3d-88d0-44d3-884f-c24dd7d5a516",
+              "name": "maxAttempts",
+              "type": "number",
+              "value": "={{ Number($env.MAX_ATTEMPTS || 3) }}"
+            },
+            {
+              "id": "37e9b69c-70ad-4560-8c61-102ed4453152",
+              "name": "calendarMaxAttempts",
+              "type": "number",
+              "value": "={{ Number($env.CALENDAR_MAX_ATTEMPTS || 8) }}"
+            },
+            {
+              "id": "a85e34a8-c7a1-44b4-8679-e4203ed79b71",
+              "name": "retentionDays",
+              "type": "number",
+              "value": "={{ Number($env.RETENTION_DAYS || 90) }}"
+            },
+            {
+              "id": "266cbef1-7c64-49a5-8582-98fd18a4c124",
+              "name": "agentMaxIterations",
+              "type": "number",
+              "value": "={{ Number($env.AGENT_MAX_ITERATIONS || 8) }}"
+            },
+            {
+              "id": "7a0b7114-ef2d-42f3-8fd2-fcc2ea87cb2e",
+              "name": "memoryWindow",
+              "type": "number",
+              "value": "={{ Number($env.MEMORY_WINDOW || 10) }}"
+            },
+            {
+              "id": "57083422-ab1c-438f-85a7-f332604638ac",
+              "name": "staffChatId",
+              "type": "string",
+              "value": "={{ $env.STAFF_CHAT_ID || '' }}"
+            },
+            {
+              "id": "7738ca5a-8f23-41b8-8123-de7b95dcbea7",
+              "name": "calendarBaseUrl",
+              "type": "string",
+              "value": "={{ $env.GOOGLE_CALENDAR_BASE_URL || 'https://www.googleapis.com' }}"
+            },
+            {
+              "id": "980b5203-45ed-4dcc-8532-65db65fb6393",
+              "name": "calendarId",
+              "type": "string",
+              "value": "={{ $env.GOOGLE_CALENDAR_ID || 'primary' }}"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "e5753450-604d-4d9b-88d3-04f0ef5fc865",
+      "name": "Load business",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        400,
+        0
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT\n  (SELECT coalesce(json_agg(json_build_object('id', id, 'code', code, 'name', name, 'duration_min', duration_min,\n                                              'price_cents', price_cents) ORDER BY id), '[]'::json)\n     FROM services WHERE active) AS services,\n  (SELECT coalesce(json_agg(json_build_object('weekday', weekday, 'opens', to_char(opens, 'HH24:MI'),\n                                              'closes', to_char(closes, 'HH24:MI')) ORDER BY weekday, opens), '[]'::json)\n     FROM opening_hours) AS hours,\n  (SELECT coalesce(json_agg(json_build_object('id', id, 'name', name) ORDER BY id), '[]'::json)\n     FROM staff WHERE active) AS staff;",
+        "options": {}
+      },
+      "credentials": {
+        "postgres": {
+          "id": "cred-postgres",
+          "name": "Booking database"
+        }
+      },
+      "executeOnce": true
+    },
+    {
+      "id": "40e3e4cd-586f-4121-8197-8d7fd4c58e42",
+      "name": "Validate tool call",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        600,
+        0
+      ],
+      "parameters": {
+        "jsCode": "// ---- wallclock helpers (src/lib/wallclock.js, prepended by the build to the Code nodes that need it) ----\n// Every time in the tools is LOCAL business time, written \"YYYY-MM-DDTHH:MM\". Here such a time is a number of\n// minutes on a plain calendar with no time zone, so the arithmetic (weekday, + 30 min, same day?) is exact and\n// needs no tz library. The conversion to and from UTC happens in Postgres (AT TIME ZONE), with real tz rules.\nconst WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];\nconst MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];\n\n/** \"2026-12-15\" or \"2026-12-15T10:30\" (also \"2026-12-15 10:30\", seconds ignored) -> minutes, or null if invalid. */\nfunction parseLocal(value) {\n  const m = /^(\\d{4})-(\\d{2})-(\\d{2})(?:[T ](\\d{2}):(\\d{2})(?::\\d{2}(?:\\.\\d+)?)?)?$/.exec(String(value ?? '').trim());\n  if (!m) return null;\n  const [y, mo, d, h = '00', mi = '00'] = m.slice(1);\n  if (Number(h) > 23 || Number(mi) > 59) return null;\n  const ms = Date.UTC(Number(y), Number(mo) - 1, Number(d), Number(h), Number(mi));\n  const back = new Date(ms);\n  if (back.getUTCFullYear() !== Number(y) || back.getUTCMonth() !== Number(mo) - 1 || back.getUTCDate() !== Number(d)) return null;\n  return ms / 60000;\n}\nconst toLocal = (min) => new Date(min * 60000).toISOString().slice(0, 16); // minutes -> \"YYYY-MM-DDTHH:MM\"\nconst toDate = (min) => toLocal(min).slice(0, 10);\nconst toTime = (min) => toLocal(min).slice(11, 16);\nconst startOfDay = (min) => Math.floor(min / 1440) * 1440;\nconst isoWeekday = (min) => ((new Date(min * 60000).getUTCDay() + 6) % 7) + 1; // 1 = Monday ... 7 = Sunday\nconst hhmm = (s) => { const [h, m] = String(s).split(':').map(Number); return h * 60 + m; }; // \"09:30\" -> 570\nconst humanDay = (min) => { const d = new Date(min * 60000); return `${WEEKDAYS[isoWeekday(min) - 1]} ${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}`; };\nconst humanWhen = (min) => `${humanDay(min)} at ${toTime(min)}`;\n\n/** Opening hours rows [{weekday, opens, closes}] -> \"Mon-Fri 09:00-18:00, Sat 10:00-16:00, Sun closed\". */\nfunction describeHours(hours) {\n  const byDay = WEEKDAYS.map((_, i) => hours.filter((h) => Number(h.weekday) === i + 1)\n    .sort((a, b) => hhmm(a.opens) - hhmm(b.opens))\n    .map((h) => `${String(h.opens).slice(0, 5)}-${String(h.closes).slice(0, 5)}`).join(', ') || 'closed');\n  const parts = [];\n  for (let i = 0; i < 7;) {\n    let j = i;\n    while (j + 1 < 7 && byDay[j + 1] === byDay[i]) j++;\n    const name = (k) => WEEKDAYS[k].slice(0, 3);\n    parts.push(`${i === j ? name(i) : `${name(i)}-${name(j)}`} ${byDay[i]}`);\n    i = j + 1;\n  }\n  return parts.join(', ');\n}\n\nfunction money(cents, currency = 'EUR') {\n  try {\n    return new Intl.NumberFormat('en-GB', { style: 'currency', currency }).format(cents / 100);\n  } catch {\n    return `${(cents / 100).toFixed(2)} ${currency}`;\n  }\n}\n// ---- end of wallclock helpers ----\n\n// n8n Code node \"Validate tool call\" (run once for all items). Reads the call from the trigger node \"Tool call\".\n// Every tool the agent calls lands here first. The model's arguments are untrusted input: this node checks them\n// against the business rules and either answers straight away (route \"respond\", e.g. outside opening hours) or\n// passes clean parameters to the SQL for that tool. Nothing here depends on what the model \"meant\".\n//\n// chatId does NOT come from the model: the agent workflow fills it from the Telegram update, so a tool can only\n// ever read or change the bookings of the chat that is talking.\nconst config = $('Config').first().json;\nconst biz = $('Load business').first().json;\nconst services = biz.services || [];\nconst hours = biz.hours || [];\n\nconst now = parseLocal(config.nowLocal);\nconst step = Number(config.slotStepMinutes);\nconst earliest = now + Number(config.minLeadMinutes);\nconst latest = startOfDay(now) + (Number(config.maxDaysAhead) + 1) * 1440;\n\nconst fail = (error, message, extra = {}) => ({ route: 'respond', result: { ok: false, error, message, ...extra } });\nconst intervalsOn = (day) => hours\n  .filter((h) => Number(h.weekday) === isoWeekday(day))\n  .map((h) => ({ from: day + hhmm(h.opens), to: day + hhmm(h.closes) }))\n  .sort((a, b) => a.from - b.from);\nconst hoursText = (day) => {\n  const list = intervalsOn(day).map((i) => `${toTime(i.from)}-${toTime(i.to)}`);\n  return list.length ? `open ${list.join(' and ')}` : 'closed';\n};\n\nfunction findService(value) {\n  const v = String(value ?? '').trim().toLowerCase();\n  if (!v) return null;\n  return services.find((s) => s.code === v)\n    || services.find((s) => s.name.toLowerCase() === v)\n    || services.find((s) => s.code === v.replace(/[\\s+&-]+/g, '_'))\n    || null;\n}\nconst serviceList = () => services.map((s) => s.code).join(', ');\n\nfunction resolveDate(value) {\n  const v = String(value ?? '').trim().toLowerCase();\n  if (v === 'today') return startOfDay(now);\n  if (v === 'tomorrow') return startOfDay(now) + 1440;\n  const d = parseLocal(v.slice(0, 10));\n  return d === null ? null : startOfDay(d);\n}\n\nfunction checkAvailability(a) {\n  const service = findService(a.service);\n  if (!service) return fail('unknown_service', `Unknown service \"${a.service ?? ''}\". Use one of: ${serviceList()}.`);\n  const day = resolveDate(a.date);\n  if (day === null) return fail('invalid_date', 'The date must look like 2026-12-15.');\n  if (day < startOfDay(now)) return fail('past_date', `${humanDay(day)} is in the past.`);\n  if (day >= latest) return fail('too_far', `We take bookings up to ${config.maxDaysAhead} days ahead.`);\n  const open = intervalsOn(day);\n  if (!open.length) return fail('closed', `We are closed on ${WEEKDAYS[isoWeekday(day) - 1]}s. Opening hours: ${describeHours(hours)}.`);\n  const candidates = [];\n  for (const i of open) {\n    for (let t = i.from; t + service.duration_min <= i.to; t += step) {\n      if (t >= earliest) candidates.push(t);\n    }\n  }\n  return {\n    route: 'availability',\n    params: {\n      serviceId: service.id,\n      serviceName: service.name,\n      duration: service.duration_min,\n      date: toDate(day),\n      day: humanDay(day),\n      dayStart: toLocal(day),\n      dayEnd: toLocal(day + 1440),\n      candidates: candidates.map(toLocal),\n      hoursText: hoursText(day),\n    },\n  };\n}\n\nfunction bookAppointment(a) {\n  const service = findService(a.service);\n  if (!service) return fail('unknown_service', `Unknown service \"${a.service ?? ''}\". Use one of: ${serviceList()}.`);\n  const start = parseLocal(a.start);\n  if (start === null || !/[T ]\\d{2}:\\d{2}/.test(String(a.start))) {\n    return fail('invalid_start', 'The start must be a local date and time like 2026-12-15T10:30.');\n  }\n  const end = start + service.duration_min;\n  const day = startOfDay(start);\n  if (start < now) return fail('past_time', `${humanWhen(start)} is in the past.`);\n  if (start < earliest) return fail('too_soon', `Bookings need at least ${config.minLeadMinutes} minutes notice. Call us on ${config.businessPhone} for today.`);\n  if (start >= latest) return fail('too_far', `We take bookings up to ${config.maxDaysAhead} days ahead.`);\n  const open = intervalsOn(day);\n  if (!open.some((i) => start >= i.from && end <= i.to)) {\n    return fail('outside_hours', `${service.name} at ${toTime(start)} on ${humanDay(day)} does not fit our opening hours (${hoursText(day)}; it takes ${service.duration_min} min).`);\n  }\n  if ((start - day) % step !== 0) {\n    return fail('off_grid', `Appointments start every ${step} minutes (for example ${toTime(start - ((start - day) % step))}).`);\n  }\n  const name = String(a.name ?? '').replace(/\\s+/g, ' ').trim();\n  if (!/^[\\p{L}][\\p{L} .'-]{1,59}$/u.test(name)) return fail('invalid_name', 'I need the customer\\'s name (letters only, 2 to 60 characters).');\n  const phone = String(a.phone ?? '').replace(/[\\s().-]/g, '');\n  if (!/^\\+?\\d{7,15}$/.test(phone)) return fail('invalid_phone', 'I need a valid phone number, for example +31 6 1234 5678.');\n  return {\n    route: 'book',\n    params: { serviceId: service.id, serviceName: service.name, start: toLocal(start), name, phone, priceCents: service.price_cents },\n  };\n}\n\nfunction cancelBooking(a) {\n  const id = Number(String(a.booking_id ?? '').replace(/^#/, '').trim());\n  if (!Number.isSafeInteger(id) || id <= 0) return fail('invalid_booking_id', 'Use a booking number from my_bookings.');\n  return { route: 'cancel', params: { bookingId: id } };\n}\n\nfunction handoff(a) {\n  const reason = String(a.reason ?? '').replace(/\\s+/g, ' ').trim().slice(0, 300) || 'Customer asked for a person';\n  return { route: 'handoff', params: { reason } };\n}\n\nconst TOOLS = {\n  list_services: () => ({\n    route: 'respond',\n    result: {\n      ok: true,\n      services: services.map((s) => ({ code: s.code, name: s.name, minutes: s.duration_min, price: money(s.price_cents, config.currency) })),\n      opening_hours: describeHours(hours),\n    },\n  }),\n  check_availability: checkAvailability,\n  book_appointment: bookAppointment,\n  my_bookings: () => ({ route: 'my_bookings', params: {} }),\n  cancel_booking: cancelBooking,\n  handoff_to_human: handoff,\n};\n\nconst out = [];\nfor (const item of $('Tool call').all()) {\n  const a = item.json;\n  const chatId = Number(a.chatId);\n  const tool = String(a.tool ?? '');\n  let decision;\n  if (!Number.isSafeInteger(chatId) || chatId === 0) {\n    decision = fail('internal', 'Missing chat context.');\n  } else if (!Object.hasOwn(TOOLS, tool)) {\n    decision = fail('unknown_tool', `Unknown tool \"${tool}\".`);\n  } else {\n    decision = TOOLS[tool](a);\n  }\n  out.push({ json: { tool, chatId, params: {}, ...decision } });\n}\nreturn out;\n"
+      }
+    },
+    {
+      "id": "82144861-a5b1-41ac-8851-d30541657c1e",
+      "name": "Route",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        800,
+        0
+      ],
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "7af02178-7963-42a2-868b-d003b7142dcf",
+                    "leftValue": "={{ $json.route }}",
+                    "rightValue": "respond",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "respond"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "e6277006-9d7b-4c25-8f24-f45f1d94dbaa",
+                    "leftValue": "={{ $json.route }}",
+                    "rightValue": "availability",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "availability"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "a6e91c7d-3331-419f-8b4a-79b214cb3cfd",
+                    "leftValue": "={{ $json.route }}",
+                    "rightValue": "book",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "book"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "8a304cca-636c-431b-85e4-0d4290e18d37",
+                    "leftValue": "={{ $json.route }}",
+                    "rightValue": "my_bookings",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "my_bookings"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "0561ae26-5a67-46c6-887b-98f9801ec56a",
+                    "leftValue": "={{ $json.route }}",
+                    "rightValue": "cancel",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "cancel"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "c0a43cd6-8c2d-4f97-8fff-316383f79f48",
+                    "leftValue": "={{ $json.route }}",
+                    "rightValue": "handoff",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "handoff"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "934120d8-9061-41d3-8b4a-8c4eb700f040",
+      "name": "Answer",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1100,
+        0
+      ],
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "={{ JSON.stringify($json.result) }}",
+        "includeOtherFields": false,
+        "options": {}
+      }
+    },
+    {
+      "id": "cfd668ba-8e13-4bfa-84af-f6de15e204d7",
+      "name": "Busy times",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        1100,
+        200
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT staff_id, to_char(starts_at AT TIME ZONE $3, 'YYYY-MM-DD\"T\"HH24:MI') AS start_local, to_char(ends_at AT TIME ZONE $3, 'YYYY-MM-DD\"T\"HH24:MI') AS end_local\nFROM appointments\nWHERE status = 'booked'\n  AND starts_at < ($2::timestamp AT TIME ZONE $3)\n  AND ends_at > ($1::timestamp AT TIME ZONE $3)\nORDER BY starts_at;",
+        "options": {
+          "queryReplacement": "={{ [$('Validate tool call').first().json.params.dayStart, $('Validate tool call').first().json.params.dayEnd, $('Config').first().json.timezone] }}"
+        }
+      },
+      "credentials": {
+        "postgres": {
+          "id": "cred-postgres",
+          "name": "Booking database"
+        }
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "id": "4264d568-0fe0-4633-8be3-53c623732236",
+      "name": "Free slots",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1300,
+        200
+      ],
+      "parameters": {
+        "jsCode": "// ---- wallclock helpers (src/lib/wallclock.js, prepended by the build to the Code nodes that need it) ----\n// Every time in the tools is LOCAL business time, written \"YYYY-MM-DDTHH:MM\". Here such a time is a number of\n// minutes on a plain calendar with no time zone, so the arithmetic (weekday, + 30 min, same day?) is exact and\n// needs no tz library. The conversion to and from UTC happens in Postgres (AT TIME ZONE), with real tz rules.\nconst WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];\nconst MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];\n\n/** \"2026-12-15\" or \"2026-12-15T10:30\" (also \"2026-12-15 10:30\", seconds ignored) -> minutes, or null if invalid. */\nfunction parseLocal(value) {\n  const m = /^(\\d{4})-(\\d{2})-(\\d{2})(?:[T ](\\d{2}):(\\d{2})(?::\\d{2}(?:\\.\\d+)?)?)?$/.exec(String(value ?? '').trim());\n  if (!m) return null;\n  const [y, mo, d, h = '00', mi = '00'] = m.slice(1);\n  if (Number(h) > 23 || Number(mi) > 59) return null;\n  const ms = Date.UTC(Number(y), Number(mo) - 1, Number(d), Number(h), Number(mi));\n  const back = new Date(ms);\n  if (back.getUTCFullYear() !== Number(y) || back.getUTCMonth() !== Number(mo) - 1 || back.getUTCDate() !== Number(d)) return null;\n  return ms / 60000;\n}\nconst toLocal = (min) => new Date(min * 60000).toISOString().slice(0, 16); // minutes -> \"YYYY-MM-DDTHH:MM\"\nconst toDate = (min) => toLocal(min).slice(0, 10);\nconst toTime = (min) => toLocal(min).slice(11, 16);\nconst startOfDay = (min) => Math.floor(min / 1440) * 1440;\nconst isoWeekday = (min) => ((new Date(min * 60000).getUTCDay() + 6) % 7) + 1; // 1 = Monday ... 7 = Sunday\nconst hhmm = (s) => { const [h, m] = String(s).split(':').map(Number); return h * 60 + m; }; // \"09:30\" -> 570\nconst humanDay = (min) => { const d = new Date(min * 60000); return `${WEEKDAYS[isoWeekday(min) - 1]} ${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}`; };\nconst humanWhen = (min) => `${humanDay(min)} at ${toTime(min)}`;\n\n/** Opening hours rows [{weekday, opens, closes}] -> \"Mon-Fri 09:00-18:00, Sat 10:00-16:00, Sun closed\". */\nfunction describeHours(hours) {\n  const byDay = WEEKDAYS.map((_, i) => hours.filter((h) => Number(h.weekday) === i + 1)\n    .sort((a, b) => hhmm(a.opens) - hhmm(b.opens))\n    .map((h) => `${String(h.opens).slice(0, 5)}-${String(h.closes).slice(0, 5)}`).join(', ') || 'closed');\n  const parts = [];\n  for (let i = 0; i < 7;) {\n    let j = i;\n    while (j + 1 < 7 && byDay[j + 1] === byDay[i]) j++;\n    const name = (k) => WEEKDAYS[k].slice(0, 3);\n    parts.push(`${i === j ? name(i) : `${name(i)}-${name(j)}`} ${byDay[i]}`);\n    i = j + 1;\n  }\n  return parts.join(', ');\n}\n\nfunction money(cents, currency = 'EUR') {\n  try {\n    return new Intl.NumberFormat('en-GB', { style: 'currency', currency }).format(cents / 100);\n  } catch {\n    return `${(cents / 100).toFixed(2)} ${currency}`;\n  }\n}\n// ---- end of wallclock helpers ----\n\n// n8n Code node \"Free slots\" (run once for all items).\n// Input: the booked appointments of that day (one row per appointment, or one empty item when there are none).\n// A start time is free when at least one staff member has nothing overlapping [start, start + duration).\n// This is advice for the model; the final word is the exclusion constraint when book_appointment inserts.\nconst p = $('Validate tool call').first().json.params;\nconst staff = ($('Load business').first().json.staff || []).map((s) => Number(s.id));\nconst MAX_LISTED = 16;\n\nconst busy = $input.all().map((i) => i.json).filter((r) => r.staff_id != null)\n  .map((r) => ({ staff: Number(r.staff_id), from: parseLocal(r.start_local), to: parseLocal(r.end_local) }));\n\nconst free = p.candidates.map(parseLocal).filter((t) => staff.some((s) =>\n  !busy.some((b) => b.staff === s && b.from < t + p.duration && t < b.to)));\n\nconst result = {\n  ok: true,\n  service: p.serviceName,\n  date: p.date,\n  day: p.day,\n  hours: p.hoursText,\n  free: free.slice(0, MAX_LISTED).map(toTime),\n};\nif (free.length > MAX_LISTED) result.more = `${free.length - MAX_LISTED} more later that day`;\nif (!free.length) result.message = `No free times left for ${p.serviceName} on ${p.day}. Try another day.`;\nreturn [{ json: result }];\n"
+      }
+    },
+    {
+      "id": "1b53ab85-510d-4ee0-8349-c309cb77cbbf",
+      "name": "Book slot",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        0,
+        760
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT * FROM book_slot($1, $2, $3::timestamp, $4, $5, $6, $7);",
+        "options": {
+          "queryReplacement": "={{ [$('Validate tool call').first().json.chatId, $('Validate tool call').first().json.params.serviceId, $('Validate tool call').first().json.params.start, $('Config').first().json.timezone, $('Validate tool call').first().json.params.name, $('Validate tool call').first().json.params.phone, $('Config').first().json.maxActiveBookings] }}"
+        }
+      },
+      "credentials": {
+        "postgres": {
+          "id": "cred-postgres",
+          "name": "Booking database"
+        }
+      },
+      "notes": "book_slot() in db/init.sql: per-chat lock, idempotent repeat, max active bookings, then INSERT under the exclusion constraint."
+    },
+    {
+      "id": "065dff1f-9501-4fcb-878b-2d67772edcac",
+      "name": "Booking result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        200,
+        760
+      ],
+      "parameters": {
+        "jsCode": "// ---- wallclock helpers (src/lib/wallclock.js, prepended by the build to the Code nodes that need it) ----\n// Every time in the tools is LOCAL business time, written \"YYYY-MM-DDTHH:MM\". Here such a time is a number of\n// minutes on a plain calendar with no time zone, so the arithmetic (weekday, + 30 min, same day?) is exact and\n// needs no tz library. The conversion to and from UTC happens in Postgres (AT TIME ZONE), with real tz rules.\nconst WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];\nconst MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];\n\n/** \"2026-12-15\" or \"2026-12-15T10:30\" (also \"2026-12-15 10:30\", seconds ignored) -> minutes, or null if invalid. */\nfunction parseLocal(value) {\n  const m = /^(\\d{4})-(\\d{2})-(\\d{2})(?:[T ](\\d{2}):(\\d{2})(?::\\d{2}(?:\\.\\d+)?)?)?$/.exec(String(value ?? '').trim());\n  if (!m) return null;\n  const [y, mo, d, h = '00', mi = '00'] = m.slice(1);\n  if (Number(h) > 23 || Number(mi) > 59) return null;\n  const ms = Date.UTC(Number(y), Number(mo) - 1, Number(d), Number(h), Number(mi));\n  const back = new Date(ms);\n  if (back.getUTCFullYear() !== Number(y) || back.getUTCMonth() !== Number(mo) - 1 || back.getUTCDate() !== Number(d)) return null;\n  return ms / 60000;\n}\nconst toLocal = (min) => new Date(min * 60000).toISOString().slice(0, 16); // minutes -> \"YYYY-MM-DDTHH:MM\"\nconst toDate = (min) => toLocal(min).slice(0, 10);\nconst toTime = (min) => toLocal(min).slice(11, 16);\nconst startOfDay = (min) => Math.floor(min / 1440) * 1440;\nconst isoWeekday = (min) => ((new Date(min * 60000).getUTCDay() + 6) % 7) + 1; // 1 = Monday ... 7 = Sunday\nconst hhmm = (s) => { const [h, m] = String(s).split(':').map(Number); return h * 60 + m; }; // \"09:30\" -> 570\nconst humanDay = (min) => { const d = new Date(min * 60000); return `${WEEKDAYS[isoWeekday(min) - 1]} ${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}`; };\nconst humanWhen = (min) => `${humanDay(min)} at ${toTime(min)}`;\n\n/** Opening hours rows [{weekday, opens, closes}] -> \"Mon-Fri 09:00-18:00, Sat 10:00-16:00, Sun closed\". */\nfunction describeHours(hours) {\n  const byDay = WEEKDAYS.map((_, i) => hours.filter((h) => Number(h.weekday) === i + 1)\n    .sort((a, b) => hhmm(a.opens) - hhmm(b.opens))\n    .map((h) => `${String(h.opens).slice(0, 5)}-${String(h.closes).slice(0, 5)}`).join(', ') || 'closed');\n  const parts = [];\n  for (let i = 0; i < 7;) {\n    let j = i;\n    while (j + 1 < 7 && byDay[j + 1] === byDay[i]) j++;\n    const name = (k) => WEEKDAYS[k].slice(0, 3);\n    parts.push(`${i === j ? name(i) : `${name(i)}-${name(j)}`} ${byDay[i]}`);\n    i = j + 1;\n  }\n  return parts.join(', ');\n}\n\nfunction money(cents, currency = 'EUR') {\n  try {\n    return new Intl.NumberFormat('en-GB', { style: 'currency', currency }).format(cents / 100);\n  } catch {\n    return `${(cents / 100).toFixed(2)} ${currency}`;\n  }\n}\n// ---- end of wallclock helpers ----\n\n// n8n Code node \"Booking result\" (run once for all items).\n// Turns the outcome of book_slot() (db/init.sql) into the tool's answer for the model.\n// Output: { result (what the model sees), startCalendarSync (create a Google Calendar event?), appointmentId }.\nconst config = $('Config').first().json;\nconst p = $('Validate tool call').first().json.params;\nconst when = humanWhen(parseLocal(p.start));\n\nconst MESSAGES = {\n  slot_taken: `${when} was just taken by another customer. Check availability again and offer other times.`,\n  overlaps_own: `The customer already has a booking that overlaps ${when}. Use my_bookings to see it.`,\n  too_many: `The customer already has ${config.maxActiveBookings} upcoming bookings, the most we hold per person. Cancel one first, or ask a person.`,\n};\n\nconst out = [];\nfor (const item of $input.all()) {\n  const r = item.json;\n  if (r.outcome === 'booked' || r.outcome === 'already_booked') {\n    out.push({\n      json: {\n        result: {\n          ok: true,\n          booking_id: Number(r.appointment_id),\n          service: p.serviceName,\n          starts: when,\n          price: money(p.priceCents, config.currency),\n          with: r.staff_name,\n          name: p.name,\n          ...(r.outcome === 'already_booked' ? { note: 'This booking already existed; nothing new was booked.' } : {}),\n        },\n        startCalendarSync: r.outcome === 'booked',\n        appointmentId: Number(r.appointment_id),\n      },\n    });\n  } else {\n    out.push({\n      json: {\n        result: { ok: false, error: r.outcome || 'unknown', message: MESSAGES[r.outcome] || 'The booking failed.' },\n        startCalendarSync: false,\n        appointmentId: null,\n      },\n    });\n  }\n}\nreturn out;\n"
+      }
+    },
+    {
+      "id": "23efd733-313e-4a6f-8844-2041dc8f8d5c",
+      "name": "New booking?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        400,
+        760
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "d1563a87-4d36-4f90-8ab2-8a19209f59dd",
+              "leftValue": "={{ $json.startCalendarSync }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "993de3dc-7bb2-41b7-8e24-be3f077fcadf",
+      "name": "Sync to calendar",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.1,
+      "position": [
+        600,
+        940
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "value": "BookCalendar00001",
+          "mode": "id"
+        },
+        "mode": "each",
+        "options": {
+          "waitForSubWorkflow": false
+        }
+      }
+    },
+    {
+      "id": "a83addd3-7e90-4e0c-8853-5186b13f2f14",
+      "name": "Return booking",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        800,
+        760
+      ],
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "={{ JSON.stringify($('Booking result').first().json.result) }}",
+        "includeOtherFields": false,
+        "options": {}
+      }
+    },
+    {
+      "id": "731007e6-8bad-432f-8b0c-ec2913d152e7",
+      "name": "My bookings",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        1100,
+        400
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT true AS ok,\n       coalesce(json_agg(json_build_object(\n         'booking_id', a.id, 'service', s.name,\n         'starts', to_char(a.starts_at AT TIME ZONE $2, 'FMDay FMDD Mon \"at\" HH24:MI'), 'with', st.name\n       ) ORDER BY a.starts_at), '[]'::json) AS bookings\nFROM appointments a\nJOIN services s ON s.id = a.service_id\nJOIN staff st ON st.id = a.staff_id\nWHERE a.chat_id = $1 AND a.status = 'booked' AND a.starts_at > now();",
+        "options": {
+          "queryReplacement": "={{ [$('Validate tool call').first().json.chatId, $('Config').first().json.timezone] }}"
+        }
+      },
+      "credentials": {
+        "postgres": {
+          "id": "cred-postgres",
+          "name": "Booking database"
+        }
+      }
+    },
+    {
+      "id": "1260fe88-ce0e-4420-8d5c-124d46177945",
+      "name": "Cancel booking",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        1100,
+        760
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH target AS (\n  SELECT id, status, starts_at FROM appointments WHERE id = $1 AND chat_id = $2\n), done AS (\n  UPDATE appointments a\n  SET status = 'cancelled', cancelled_at = now(), updated_at = now(),\n      calendar_attempts = 0, calendar_next_attempt_at = now()\n  FROM target t\n  WHERE a.id = t.id AND a.chat_id = $2 AND a.status = 'booked' AND a.starts_at > now() + make_interval(mins => $3)\n  RETURNING a.id, a.service_id, a.starts_at\n)\nSELECT CASE WHEN EXISTS (SELECT 1 FROM done) THEN 'cancelled'\n            WHEN NOT EXISTS (SELECT 1 FROM target) THEN 'not_found'\n            WHEN (SELECT status FROM target) = 'cancelled' THEN 'already_cancelled'\n            WHEN (SELECT starts_at FROM target) <= now() THEN 'in_past'\n            ELSE 'too_late' END AS outcome,\n       d.id, s.name AS service, to_char(d.starts_at AT TIME ZONE $4, 'YYYY-MM-DD\"T\"HH24:MI') AS start_local\nFROM (SELECT 1) one\nLEFT JOIN done d ON true\nLEFT JOIN services s ON s.id = d.service_id;",
+        "options": {
+          "queryReplacement": "={{ [$('Validate tool call').first().json.params.bookingId, $('Validate tool call').first().json.chatId, $('Config').first().json.cancelNoticeMinutes, $('Config').first().json.timezone] }}"
+        }
+      },
+      "credentials": {
+        "postgres": {
+          "id": "cred-postgres",
+          "name": "Booking database"
+        }
+      },
+      "notes": "Ownership lives in the WHERE clause: id AND chat_id. Someone else's booking number is \"not_found\"."
+    },
+    {
+      "id": "071c326e-6fca-4246-87b7-94e135348259",
+      "name": "Cancel result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1300,
+        760
+      ],
+      "parameters": {
+        "jsCode": "// ---- wallclock helpers (src/lib/wallclock.js, prepended by the build to the Code nodes that need it) ----\n// Every time in the tools is LOCAL business time, written \"YYYY-MM-DDTHH:MM\". Here such a time is a number of\n// minutes on a plain calendar with no time zone, so the arithmetic (weekday, + 30 min, same day?) is exact and\n// needs no tz library. The conversion to and from UTC happens in Postgres (AT TIME ZONE), with real tz rules.\nconst WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];\nconst MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];\n\n/** \"2026-12-15\" or \"2026-12-15T10:30\" (also \"2026-12-15 10:30\", seconds ignored) -> minutes, or null if invalid. */\nfunction parseLocal(value) {\n  const m = /^(\\d{4})-(\\d{2})-(\\d{2})(?:[T ](\\d{2}):(\\d{2})(?::\\d{2}(?:\\.\\d+)?)?)?$/.exec(String(value ?? '').trim());\n  if (!m) return null;\n  const [y, mo, d, h = '00', mi = '00'] = m.slice(1);\n  if (Number(h) > 23 || Number(mi) > 59) return null;\n  const ms = Date.UTC(Number(y), Number(mo) - 1, Number(d), Number(h), Number(mi));\n  const back = new Date(ms);\n  if (back.getUTCFullYear() !== Number(y) || back.getUTCMonth() !== Number(mo) - 1 || back.getUTCDate() !== Number(d)) return null;\n  return ms / 60000;\n}\nconst toLocal = (min) => new Date(min * 60000).toISOString().slice(0, 16); // minutes -> \"YYYY-MM-DDTHH:MM\"\nconst toDate = (min) => toLocal(min).slice(0, 10);\nconst toTime = (min) => toLocal(min).slice(11, 16);\nconst startOfDay = (min) => Math.floor(min / 1440) * 1440;\nconst isoWeekday = (min) => ((new Date(min * 60000).getUTCDay() + 6) % 7) + 1; // 1 = Monday ... 7 = Sunday\nconst hhmm = (s) => { const [h, m] = String(s).split(':').map(Number); return h * 60 + m; }; // \"09:30\" -> 570\nconst humanDay = (min) => { const d = new Date(min * 60000); return `${WEEKDAYS[isoWeekday(min) - 1]} ${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}`; };\nconst humanWhen = (min) => `${humanDay(min)} at ${toTime(min)}`;\n\n/** Opening hours rows [{weekday, opens, closes}] -> \"Mon-Fri 09:00-18:00, Sat 10:00-16:00, Sun closed\". */\nfunction describeHours(hours) {\n  const byDay = WEEKDAYS.map((_, i) => hours.filter((h) => Number(h.weekday) === i + 1)\n    .sort((a, b) => hhmm(a.opens) - hhmm(b.opens))\n    .map((h) => `${String(h.opens).slice(0, 5)}-${String(h.closes).slice(0, 5)}`).join(', ') || 'closed');\n  const parts = [];\n  for (let i = 0; i < 7;) {\n    let j = i;\n    while (j + 1 < 7 && byDay[j + 1] === byDay[i]) j++;\n    const name = (k) => WEEKDAYS[k].slice(0, 3);\n    parts.push(`${i === j ? name(i) : `${name(i)}-${name(j)}`} ${byDay[i]}`);\n    i = j + 1;\n  }\n  return parts.join(', ');\n}\n\nfunction money(cents, currency = 'EUR') {\n  try {\n    return new Intl.NumberFormat('en-GB', { style: 'currency', currency }).format(cents / 100);\n  } catch {\n    return `${(cents / 100).toFixed(2)} ${currency}`;\n  }\n}\n// ---- end of wallclock helpers ----\n\n// n8n Code node \"Cancel result\" (run once for all items).\n// The SQL only touches a booking when id AND chat_id match. A booking of another chat looks exactly like one that\n// does not exist (\"not_found\"), so the tool never confirms that someone else's booking number is real.\nconst config = $('Config').first().json;\n\nconst MESSAGES = {\n  not_found: 'There is no booking with that number for this customer. Use my_bookings to see their bookings.',\n  already_cancelled: 'That booking was already cancelled.',\n  in_past: 'That appointment is in the past.',\n  too_late: `Free cancellation ends ${config.cancelNoticeMinutes} minutes before the start. Offer to connect the customer with a person.`,\n};\n\nconst out = [];\nfor (const item of $input.all()) {\n  const r = item.json;\n  if (r.outcome === 'cancelled') {\n    out.push({\n      json: {\n        result: { ok: true, booking_id: Number(r.id), service: r.service, starts: humanWhen(parseLocal(r.start_local)) },\n        startCalendarSync: true, // delete the Google Calendar event\n        appointmentId: Number(r.id),\n      },\n    });\n  } else {\n    out.push({\n      json: {\n        result: { ok: false, error: r.outcome, message: MESSAGES[r.outcome] || 'The booking could not be cancelled.' },\n        startCalendarSync: false,\n        appointmentId: null,\n      },\n    });\n  }\n}\nreturn out;\n"
+      }
+    },
+    {
+      "id": "d939087f-e4dc-4a8a-8554-f2977bef42da",
+      "name": "Cancelled?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1500,
+        760
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "a71a299c-5acc-4bd2-86cc-33bb31f50bfa",
+              "leftValue": "={{ $json.startCalendarSync }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "6d112ff8-20f8-4756-884a-15c10fc86fe1",
+      "name": "Remove from calendar",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.1,
+      "position": [
+        1700,
+        940
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "value": "BookCalendar00001",
+          "mode": "id"
+        },
+        "mode": "each",
+        "options": {
+          "waitForSubWorkflow": false
+        }
+      }
+    },
+    {
+      "id": "22a30c22-e54d-496a-8335-9c65e6bc76ee",
+      "name": "Return cancel",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1900,
+        760
+      ],
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "={{ JSON.stringify($('Cancel result').first().json.result) }}",
+        "includeOtherFields": false,
+        "options": {}
+      }
+    },
+    {
+      "id": "d60c7f4c-8380-4bd7-84e4-3d866a126b78",
+      "name": "Pause chat",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        1600,
+        0
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH paused AS (\n  UPDATE chats SET paused_until = now() + make_interval(mins => $2), pause_reason = $3\n  WHERE chat_id = $1\n  RETURNING chat_id, first_name, username\n), logged AS (\n  INSERT INTO handoffs (chat_id, reason) SELECT chat_id, $3 FROM paused RETURNING id\n)\nSELECT p.*,\n       (SELECT coalesce(json_agg(r.text ORDER BY r.update_id), '[]'::json)\n          FROM (SELECT update_id, text FROM updates WHERE chat_id = $1 AND kind = 'text'\n                ORDER BY update_id DESC LIMIT 3) r) AS recent_messages\nFROM paused p;",
+        "options": {
+          "queryReplacement": "={{ [$('Validate tool call').first().json.chatId, $('Config').first().json.handoffPauseMinutes, $('Validate tool call').first().json.params.reason] }}"
+        }
+      },
+      "credentials": {
+        "postgres": {
+          "id": "cred-postgres",
+          "name": "Booking database"
+        }
+      }
+    },
+    {
+      "id": "70042027-ef2f-4980-85c3-9601e301888c",
+      "name": "Handoff message",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1800,
+        0
+      ],
+      "parameters": {
+        "jsCode": "// n8n Code node \"Handoff message\" (run once for all items).\n// Input: the paused chat (from \"Pause chat\"). Builds the staff-group alert and the tool's answer for the model.\n// Staff alerts are HTML (parse_mode HTML), so customer-provided text is escaped.\nconst config = $('Config').first().json;\nconst p = $('Validate tool call').first().json.params;\nconst esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');\n\nconst out = [];\nfor (const item of $input.all()) {\n  const c = item.json;\n  const who = [c.first_name, c.username ? `@${c.username}` : ''].filter(Boolean).join(' ') || 'A customer';\n  const recent = (c.recent_messages || []).map((t) => `- ${esc(String(t).slice(0, 200))}`).join('\\n');\n  out.push({\n    json: {\n      staffChatId: config.staffChatId,\n      staffText: `<b>Handoff</b>: ${esc(who)} (chat <code>${c.chat_id}</code>) needs a person.\\n`\n        + `Reason: ${esc(p.reason)}\\n${recent ? `Last messages:\\n${recent}\\n` : ''}`\n        + `The bot is paused for this chat for ${config.handoffPauseMinutes} min. Reply to them, then send <code>/resume ${c.chat_id}</code> here.`,\n      result: {\n        ok: true,\n        message: `A person from the team has been asked to take over. The bot will stay quiet in this chat for up to ${config.handoffPauseMinutes} minutes. Tell the customer someone will reply here soon.`,\n      },\n    },\n  });\n}\nreturn out;\n"
+      }
+    },
+    {
+      "id": "c212374c-c2ca-4b26-88f9-8e011a7adaff",
+      "name": "Alert staff",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        2000,
+        0
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "sendMessage",
+        "chatId": "={{ $json.staffChatId }}",
+        "text": "={{ $json.staffText }}",
+        "additionalFields": {
+          "appendAttribution": false,
+          "parse_mode": "HTML"
+        }
+      },
+      "credentials": {
+        "telegramApi": {
+          "id": "cred-telegram",
+          "name": "Telegram bot"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 1000
+    },
+    {
+      "id": "b0694066-0587-48dc-8bd7-96a56cb35c48",
+      "name": "Return handoff",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2000,
+        200
+      ],
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "={{ JSON.stringify($('Handoff message').first().json.result) }}",
+        "includeOtherFields": false,
+        "options": {}
+      }
+    }
+  ],
+  "connections": {
+    "Tool call": {
+      "main": [
+        [
+          {
+            "node": "Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Config": {
+      "main": [
+        [
+          {
+            "node": "Load business",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Load business": {
+      "main": [
+        [
+          {
+            "node": "Validate tool call",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate tool call": {
+      "main": [
+        [
+          {
+            "node": "Route",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route": {
+      "main": [
+        [
+          {
+            "node": "Answer",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Busy times",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Book slot",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "My bookings",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Cancel booking",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Pause chat",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Busy times": {
+      "main": [
+        [
+          {
+            "node": "Free slots",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Book slot": {
+      "main": [
+        [
+          {
+            "node": "Booking result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Booking result": {
+      "main": [
+        [
+          {
+            "node": "New booking?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "New booking?": {
+      "main": [
+        [
+          {
+            "node": "Sync to calendar",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Return booking",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sync to calendar": {
+      "main": [
+        [
+          {
+            "node": "Return booking",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Cancel booking": {
+      "main": [
+        [
+          {
+            "node": "Cancel result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Cancel result": {
+      "main": [
+        [
+          {
+            "node": "Cancelled?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Cancelled?": {
+      "main": [
+        [
+          {
+            "node": "Remove from calendar",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Return cancel",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Remove from calendar": {
+      "main": [
+        [
+          {
+            "node": "Return cancel",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pause chat": {
+      "main": [
+        [
+          {
+            "node": "Handoff message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Handoff message": {
+      "main": [
+        [
+          {
+            "node": "Alert staff",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Alert staff": {
+      "main": [
+        [
+          {
+            "node": "Return handoff",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataErrorExecution": "all",
+    "saveDataSuccessExecution": "all",
+    "errorWorkflow": "BookErrorAlert001"
+  },
+  "pinData": {},
+  "active": false,
+  "tags": []
+}
