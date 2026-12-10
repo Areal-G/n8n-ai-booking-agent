@@ -1,0 +1,38 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Workflow JSON matches its source
+        run: node scripts/build-workflows.mjs && git diff --exit-code workflows/
+
+      - name: Unit tests (Code nodes)
+        run: npm test
+
+      - name: Start n8n, Postgres and the stand-in APIs
+        run: |
+          cp .env.example .env
+          docker compose up -d --wait
+          docker compose exec -T n8n sh /scripts/setup.sh
+          sleep 8
+
+      - name: End-to-end tests (real n8n, on the compose network)
+        run: sh scripts/docker-test.sh e2e
+
+      - name: n8n logs on failure
+        if: failure()
+        run: docker compose logs n8n | tail -200
