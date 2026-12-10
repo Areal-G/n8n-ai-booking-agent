@@ -28,7 +28,12 @@ jobs:
           cp .env.example .env
           docker compose up -d --wait
           docker compose exec -T n8n sh /scripts/setup.sh
-          sleep 8
+          # published workflows register their webhooks a moment later
+          for i in $(seq 1 60); do
+            code=$(curl -s -o /dev/null -w '%{http_code}' -X POST -H 'content-type: application/json' -d '{}' http://localhost:5680/webhook/telegram)
+            [ "$code" != 404 ] && break; sleep 2
+          done
+          echo "webhook answers $code"
 
       - name: End-to-end tests (real n8n, on the compose network)
         run: sh scripts/docker-test.sh e2e
