@@ -215,6 +215,18 @@ const server = http.createServer(async (req, res) => {
   };
   calls.push(call);
 
+  // ---------------- Pass-through to the real Claude API ----------------
+  // scripts/eval-conversation.mjs with docker-compose.eval-real.yml: ANTHROPIC_BASE_URL=http://mock-apis:4012/real.
+  // Forwarded unchanged; the status and the whole answer are recorded so the eval can show the tool calls.
+  if (req.method === 'POST' && url.pathname === '/real/v1/messages') {
+    const headers = { 'content-type': 'application/json', 'x-api-key': req.headers['x-api-key'] || '', 'anthropic-version': req.headers['anthropic-version'] || '2023-06-01' };
+    if (req.headers['anthropic-beta']) headers['anthropic-beta'] = req.headers['anthropic-beta'];
+    const r = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', headers, body: JSON.stringify(body) });
+    const answer = await r.json();
+    Object.assign(call, { status: r.status, answer, error: answer.error?.message });
+    return send(res, r.status, answer);
+  }
+
   // ---------------- Claude Messages API ----------------
   if (req.method === 'POST' && url.pathname === '/v1/messages') {
     if (!req.headers['x-api-key']) return send(res, 401, { type: 'error', error: { type: 'authentication_error', message: 'x-api-key header is required' } });

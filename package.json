@@ -12,10 +12,10 @@
     "test": "node --test test/unit.test.mjs",
     "test:e2e": "node --test --test-concurrency=1 test/e2e.test.mjs",
     "measure": "node scripts/measure.mjs",
+    "eval": "node scripts/eval-conversation.mjs",
     "up": "docker compose up -d --wait && docker compose exec -T n8n sh /scripts/setup.sh",
     "test:docker": "sh scripts/docker-test.sh"
   },
-  "license": "MIT",
   "devDependencies": {
     "pg": "^8.16.0"
   }

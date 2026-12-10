@@ -4,6 +4,7 @@
 #   sh scripts/docker-test.sh unit       unit tests only (no stack needed)
 #   sh scripts/docker-test.sh e2e        end-to-end (needs: docker compose up -d --wait + scripts/setup.sh)
 #   sh scripts/docker-test.sh measure [--outage]  the README "Results" numbers (empties the booking tables!)
+#   sh scripts/docker-test.sh eval       a scripted conversation, printed turn by turn (empties the booking tables!)
 set -e
 export MSYS_NO_PATHCONV=1 # Git Bash on Windows: keep /app as a container path
 cd "$(dirname "$0")/.."
@@ -21,6 +22,7 @@ case "$what" in
   unit) docker run --rm -v "$PWD:/app" -w /app node:22-alpine npm test ;;
   e2e) run "npm run test:e2e" ;;
   measure) run "node scripts/measure.mjs ${2:-}" ;;
+  eval) run "node scripts/eval-conversation.mjs" ;;
   all) docker run --rm -v "$PWD:/app" -w /app node:22-alpine npm test && run "npm run test:e2e" ;;
-  *) echo "usage: $0 [unit|e2e|measure|all]"; exit 2 ;;
+  *) echo "usage: $0 [unit|e2e|measure|eval|all]"; exit 2 ;;
 esac
