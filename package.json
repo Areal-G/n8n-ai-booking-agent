@@ -1,0 +1,22 @@
+{
+  "name": "n8n-ai-booking-agent",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Telegram AI booking assistant on n8n: Claude agent with narrow tools, bookings enforced by Postgres, Google Calendar sync, reminders and human handoff.",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "node scripts/build-workflows.mjs",
+    "test": "node --test test/unit.test.mjs",
+    "test:e2e": "node --test --test-concurrency=1 test/e2e.test.mjs",
+    "measure": "node scripts/measure.mjs",
+    "up": "docker compose up -d --wait && docker compose exec -T n8n sh /scripts/setup.sh",
+    "test:docker": "sh scripts/docker-test.sh"
+  },
+  "license": "MIT",
+  "devDependencies": {
+    "pg": "^8.16.0"
+  }
+}

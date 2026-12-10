@@ -1,0 +1,71 @@
+# n8n (on Postgres) + the booking database + stand-ins for Telegram, Google Calendar and Claude.
+# With the default .env everything runs on your machine and nothing leaves it.
+# Put real keys and URLs in .env to run against the real services (see README).
+name: n8n-ai-booking-agent
+
+services:
+  n8n:
+    image: docker.n8n.io/n8nio/n8n:3.5.6
+    ports:
+      - "127.0.0.1:5680:5678"
+    env_file: .env
+    environment:
+      N8N_BLOCK_ENV_ACCESS_IN_NODE: "false" # the Config nodes read settings from .env
+      N8N_SECURE_COOKIE: "false"            # local http only; remove behind https
+      N8N_DIAGNOSTICS_ENABLED: "false"
+      N8N_RUNNERS_ENABLED: "true"
+      GENERIC_TIMEZONE: ${BUSINESS_TIMEZONE:-Europe/Amsterdam}
+      DB_TYPE: postgresdb                   # n8n's own data in Postgres, as in production (not SQLite)
+      DB_POSTGRESDB_HOST: postgres
+      DB_POSTGRESDB_DATABASE: n8n
+      DB_POSTGRESDB_USER: ${POSTGRES_USER:-n8n}
+      DB_POSTGRESDB_PASSWORD: ${POSTGRES_PASSWORD:-n8n-local-only}
+      EXECUTIONS_DATA_PRUNE: "true"
+      EXECUTIONS_DATA_MAX_AGE: "168"         # run history 7 days; conversations stay in the booking DB
+      WEBHOOK_URL: ${WEBHOOK_URL:-http://localhost:5680/}
+    volumes:
+      - n8n_data:/home/node/.n8n
+      - ./workflows:/workflows:ro
+      - ./scripts:/scripts:ro
+    depends_on:
+      postgres: { condition: service_healthy }
+      mock-apis: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:5678/healthz || exit 1"]
+      interval: 5s
+      retries: 30
+
+  # Not published on the host. Use: docker compose exec postgres psql -U n8n booking
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-n8n}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-n8n-local-only}
+      POSTGRES_DB: n8n
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+      - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER:-n8n} -d booking"]
+      interval: 3s
+      retries: 30
+
+  # Fake Telegram Bot API / Google Calendar / Claude (mock/server.mjs). Calls log: http://localhost:4012/__calls
+  mock-apis:
+    image: node:22-alpine
+    command: ["node", "/mock/server.mjs"]
+    environment:
+      PORT: "4012"
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-123456:mock-bot-token}
+    volumes:
+      - ./mock:/mock:ro
+    ports:
+      - "127.0.0.1:4012:4012"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:4012/health || exit 1"]
+      interval: 2s
+      retries: 15
+
+volumes:
+  n8n_data:
+  pg_data:
