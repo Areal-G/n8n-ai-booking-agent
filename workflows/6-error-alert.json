@@ -1,0 +1,332 @@
+{
+  "id": "BookErrorAlert001",
+  "name": "Booking 6/6: error alert",
+  "nodes": [
+    {
+      "id": "d451ea38-ffea-42af-8c0c-79d1c8555fe8",
+      "name": "Log and alert",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        -130
+      ],
+      "parameters": {
+        "content": "## Log and alert\n`workflow_errors` table + staff Telegram group, with a link to the run",
+        "width": 1020,
+        "height": 290,
+        "color": 3
+      }
+    },
+    {
+      "id": "bea642b5-d25e-4f28-8576-acd33fcf24b1",
+      "name": "About",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        220
+      ],
+      "parameters": {
+        "content": "## Error alert\nCalled by n8n when any booking workflow fails. Logs the failure to `workflow_errors` and posts it to the staff Telegram group with a link to the run. The message itself is retried by *Maintenance* when its lease expires.",
+        "width": 1000,
+        "height": 220,
+        "color": 7
+      }
+    },
+    {
+      "id": "008aed44-a998-4218-8e9b-f4597aa7f01d",
+      "name": "On workflow error",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "d01983bf-16f4-44cc-81b5-cf89b8e6a080",
+      "name": "Config",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        200,
+        0
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "fd2ddeae-6045-4a8c-8262-c49189683aca",
+              "name": "businessName",
+              "type": "string",
+              "value": "={{ $env.BUSINESS_NAME || 'Northside Barbers' }}"
+            },
+            {
+              "id": "b4e142c8-2665-4d02-8a53-d75e5a1760e0",
+              "name": "businessAddress",
+              "type": "string",
+              "value": "={{ $env.BUSINESS_ADDRESS || 'Kerkstraat 12, Amsterdam' }}"
+            },
+            {
+              "id": "c881d9ca-66ea-4054-872d-b6606edcabed",
+              "name": "businessPhone",
+              "type": "string",
+              "value": "={{ $env.BUSINESS_PHONE || '+31 20 123 4567' }}"
+            },
+            {
+              "id": "ddcb5a1d-797c-4d0d-8c35-5934662ffae8",
+              "name": "timezone",
+              "type": "string",
+              "value": "={{ $env.BUSINESS_TIMEZONE || 'Europe/Amsterdam' }}"
+            },
+            {
+              "id": "736fdf56-2a45-43a1-87b8-c3b017fdf033",
+              "name": "currency",
+              "type": "string",
+              "value": "={{ $env.CURRENCY || 'EUR' }}"
+            },
+            {
+              "id": "c981ba16-268d-46bb-8286-ca0ad14420d7",
+              "name": "nowLocal",
+              "type": "string",
+              "value": "={{ $now.setZone($env.BUSINESS_TIMEZONE || 'Europe/Amsterdam').toFormat(\"yyyy-MM-dd'T'HH:mm\") }}"
+            },
+            {
+              "id": "639bfeed-0b28-4e80-8e46-1c9c9bf8ef51",
+              "name": "slotStepMinutes",
+              "type": "number",
+              "value": "={{ Number($env.SLOT_STEP_MINUTES || 30) }}"
+            },
+            {
+              "id": "df1d5dec-c0ca-4256-8a6f-becec2d939e5",
+              "name": "minLeadMinutes",
+              "type": "number",
+              "value": "={{ Number($env.MIN_LEAD_MINUTES || 120) }}"
+            },
+            {
+              "id": "dd6a9d2b-d1b5-485b-81a3-85580549d4bd",
+              "name": "maxDaysAhead",
+              "type": "number",
+              "value": "={{ Number($env.MAX_DAYS_AHEAD || 60) }}"
+            },
+            {
+              "id": "8863a088-cf1a-4ec1-848a-9c995b66da18",
+              "name": "cancelNoticeMinutes",
+              "type": "number",
+              "value": "={{ Number($env.CANCEL_NOTICE_MINUTES || 120) }}"
+            },
+            {
+              "id": "3a70cd9e-c7e3-41fc-8c74-0af0542abf19",
+              "name": "maxActiveBookings",
+              "type": "number",
+              "value": "={{ Number($env.MAX_ACTIVE_BOOKINGS || 3) }}"
+            },
+            {
+              "id": "3640e781-d687-4877-8dfd-74805ed41059",
+              "name": "reminderHours",
+              "type": "number",
+              "value": "={{ Number($env.REMINDER_HOURS || 24) }}"
+            },
+            {
+              "id": "b6b26b35-6ce4-4e0d-8a5e-3aff2808868e",
+              "name": "rateLimitPerMinute",
+              "type": "number",
+              "value": "={{ Number($env.RATE_LIMIT_PER_MINUTE || 8) }}"
+            },
+            {
+              "id": "3f8de4fe-d1ff-4b57-8615-77767c2e5196",
+              "name": "maxMessageChars",
+              "type": "number",
+              "value": "={{ Number($env.MAX_MESSAGE_CHARS || 1000) }}"
+            },
+            {
+              "id": "0f2982be-4a36-40c8-805a-beace756af9c",
+              "name": "handoffPauseMinutes",
+              "type": "number",
+              "value": "={{ Number($env.HANDOFF_PAUSE_MINUTES || 120) }}"
+            },
+            {
+              "id": "63e2ba04-893f-425e-89a8-32dfdf783525",
+              "name": "leaseSeconds",
+              "type": "number",
+              "value": "={{ Number($env.LEASE_SECONDS || 300) }}"
+            },
+            {
+              "id": "ca9e5b3d-88d0-44d3-884f-c24dd7d5a516",
+              "name": "maxAttempts",
+              "type": "number",
+              "value": "={{ Number($env.MAX_ATTEMPTS || 3) }}"
+            },
+            {
+              "id": "37e9b69c-70ad-4560-8c61-102ed4453152",
+              "name": "calendarMaxAttempts",
+              "type": "number",
+              "value": "={{ Number($env.CALENDAR_MAX_ATTEMPTS || 8) }}"
+            },
+            {
+              "id": "a85e34a8-c7a1-44b4-8679-e4203ed79b71",
+              "name": "retentionDays",
+              "type": "number",
+              "value": "={{ Number($env.RETENTION_DAYS || 90) }}"
+            },
+            {
+              "id": "266cbef1-7c64-49a5-8582-98fd18a4c124",
+              "name": "agentMaxIterations",
+              "type": "number",
+              "value": "={{ Number($env.AGENT_MAX_ITERATIONS || 8) }}"
+            },
+            {
+              "id": "7a0b7114-ef2d-42f3-8fd2-fcc2ea87cb2e",
+              "name": "memoryWindow",
+              "type": "number",
+              "value": "={{ Number($env.MEMORY_WINDOW || 10) }}"
+            },
+            {
+              "id": "57083422-ab1c-438f-85a7-f332604638ac",
+              "name": "staffChatId",
+              "type": "string",
+              "value": "={{ $env.STAFF_CHAT_ID || '' }}"
+            },
+            {
+              "id": "7738ca5a-8f23-41b8-8123-de7b95dcbea7",
+              "name": "calendarBaseUrl",
+              "type": "string",
+              "value": "={{ $env.GOOGLE_CALENDAR_BASE_URL || 'https://www.googleapis.com' }}"
+            },
+            {
+              "id": "980b5203-45ed-4dcc-8532-65db65fb6393",
+              "name": "calendarId",
+              "type": "string",
+              "value": "={{ $env.GOOGLE_CALENDAR_ID || 'primary' }}"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "e9f0f61e-8ab5-4975-81f6-4308b242da13",
+      "name": "Format alert",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        400,
+        0
+      ],
+      "parameters": {
+        "jsCode": "// n8n Code node \"Format alert\" (run once for all items).\n// Turns n8n's error data into one staff-group message (HTML) with a link to the failed run.\nconst config = $('Config').first().json;\nconst esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');\nconst e = $input.first().json;\nconst node = e.execution?.lastNodeExecuted || e.trigger?.node?.name || 'unknown node';\nconst message = String(e.execution?.error?.message || e.trigger?.error?.message || 'unknown error').slice(0, 500);\nconst workflow = e.workflow?.name || 'unknown workflow';\nconst link = e.execution?.url ? `<a href=\"${esc(e.execution.url)}\">open the run</a>` : 'no run link';\nreturn [{\n  json: {\n    workflow,\n    node,\n    message,\n    executionId: String(e.execution?.id ?? ''),\n    staffChatId: config.staffChatId,\n    text: `<b>Workflow failed</b>: ${esc(workflow)} at \"${esc(node)}\"\\n${esc(message)}\\n${link}`,\n  },\n}];\n"
+      }
+    },
+    {
+      "id": "b1ab838d-dc1a-4783-80e2-a8f01b5348ef",
+      "name": "Log error",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        600,
+        0
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "INSERT INTO workflow_errors (workflow, node, message, execution_id) VALUES ($1, $2, $3, $4);",
+        "options": {
+          "queryReplacement": "={{ [$json.workflow, $json.node, $json.message, $json.executionId] }}"
+        }
+      },
+      "credentials": {
+        "postgres": {
+          "id": "cred-postgres",
+          "name": "Booking database"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "bc965d08-697d-4a95-8d1a-fc463c465060",
+      "name": "Alert staff",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        800,
+        0
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "sendMessage",
+        "chatId": "={{ $('Format alert').first().json.staffChatId }}",
+        "text": "={{ $('Format alert').first().json.text }}",
+        "additionalFields": {
+          "appendAttribution": false,
+          "parse_mode": "HTML"
+        }
+      },
+      "credentials": {
+        "telegramApi": {
+          "id": "cred-telegram",
+          "name": "Telegram bot"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 1000
+    }
+  ],
+  "connections": {
+    "On workflow error": {
+      "main": [
+        [
+          {
+            "node": "Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Config": {
+      "main": [
+        [
+          {
+            "node": "Format alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format alert": {
+      "main": [
+        [
+          {
+            "node": "Log error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log error": {
+      "main": [
+        [
+          {
+            "node": "Alert staff",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataErrorExecution": "all",
+    "saveDataSuccessExecution": "all"
+  },
+  "pinData": {},
+  "active": false,
+  "tags": []
+}
