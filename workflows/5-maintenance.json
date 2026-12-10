@@ -1,0 +1,799 @@
+{
+  "id": "BookMaintenance01",
+  "name": "Booking 5/6: maintenance (reminders, retries, recovery)",
+  "nodes": [
+    {
+      "id": "94eff149-a1aa-427e-80c0-1dbdd01ec112",
+      "name": "Triggers",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        -230
+      ],
+      "parameters": {
+        "content": "## Triggers\nEvery minute, or POST with X-Admin-Secret",
+        "width": 420,
+        "height": 490,
+        "color": 7
+      }
+    },
+    {
+      "id": "610c7fb5-f9f9-4d9c-8a19-638cf19dbc8b",
+      "name": "1 · Reminders, once",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        420,
+        -130
+      ],
+      "parameters": {
+        "content": "## 1 · Reminders, once\n`reminded_at` is claimed with the select",
+        "width": 820,
+        "height": 290,
+        "color": 4
+      }
+    },
+    {
+      "id": "610a5ae4-239f-467f-8749-8fbf302b9164",
+      "name": "2 · Calendar retries",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        330
+      ],
+      "parameters": {
+        "content": "## 2 · Calendar retries\nFailed syncs whose backoff is over",
+        "width": 620,
+        "height": 290,
+        "color": 6
+      }
+    },
+    {
+      "id": "6fa82e01-7396-4106-8704-8159dd12c01d",
+      "name": "3 · Restart stuck chats",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        620,
+        330
+      ],
+      "parameters": {
+        "content": "## 3 · Restart stuck chats\nWaiting over 30 s with no live lease",
+        "width": 620,
+        "height": 290,
+        "color": 5
+      }
+    },
+    {
+      "id": "829225a7-d5e4-489e-82f3-eb8a2b56aeeb",
+      "name": "4 · Retention, summary",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1300,
+        -130
+      ],
+      "parameters": {
+        "content": "## 4 · Retention, summary\nOld message texts deleted",
+        "width": 420,
+        "height": 290,
+        "color": 2
+      }
+    },
+    {
+      "id": "ddcc9255-f276-4994-819b-b590c27ab395",
+      "name": "About",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1320,
+        400
+      ],
+      "parameters": {
+        "content": "## Maintenance, every minute\nOne reminder per appointment (`reminded_at` is set by the same statement that selects it), calendar retries after their backoff, restarts chats whose run crashed, deletes old message texts. On demand: `POST /webhook/booking-maintenance` with `X-Admin-Secret`.",
+        "width": 400,
+        "height": 220,
+        "color": 7
+      }
+    },
+    {
+      "id": "79c28158-7bf6-4fae-8be9-3d105450d6be",
+      "name": "Every minute",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        -100
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 1
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "7d33bca2-65b3-4b05-82c3-db76b614320c",
+      "name": "Run now",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        100
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "booking-maintenance",
+        "authentication": "headerAuth",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "webhookId": "a2145333-a598-45b3-8111-225607e57869",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "cred-admin-secret",
+          "name": "Admin webhook secret"
+        }
+      }
+    },
+    {
+      "id": "6c12dc7e-a000-4861-8bdc-bd4d105d7060",
+      "name": "Config",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        200,
+        0
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "fd2ddeae-6045-4a8c-8262-c49189683aca",
+              "name": "businessName",
+              "type": "string",
+              "value": "={{ $env.BUSINESS_NAME || 'Northside Barbers' }}"
+            },
+            {
+              "id": "b4e142c8-2665-4d02-8a53-d75e5a1760e0",
+              "name": "businessAddress",
+              "type": "string",
+              "value": "={{ $env.BUSINESS_ADDRESS || 'Kerkstraat 12, Amsterdam' }}"
+            },
+            {
+              "id": "c881d9ca-66ea-4054-872d-b6606edcabed",
+              "name": "businessPhone",
+              "type": "string",
+              "value": "={{ $env.BUSINESS_PHONE || '+31 20 123 4567' }}"
+            },
+            {
+              "id": "ddcb5a1d-797c-4d0d-8c35-5934662ffae8",
+              "name": "timezone",
+              "type": "string",
+              "value": "={{ $env.BUSINESS_TIMEZONE || 'Europe/Amsterdam' }}"
+            },
+            {
+              "id": "736fdf56-2a45-43a1-87b8-c3b017fdf033",
+              "name": "currency",
+              "type": "string",
+              "value": "={{ $env.CURRENCY || 'EUR' }}"
+            },
+            {
+              "id": "c981ba16-268d-46bb-8286-ca0ad14420d7",
+              "name": "nowLocal",
+              "type": "string",
+              "value": "={{ $now.setZone($env.BUSINESS_TIMEZONE || 'Europe/Amsterdam').toFormat(\"yyyy-MM-dd'T'HH:mm\") }}"
+            },
+            {
+              "id": "639bfeed-0b28-4e80-8e46-1c9c9bf8ef51",
+              "name": "slotStepMinutes",
+              "type": "number",
+              "value": "={{ Number($env.SLOT_STEP_MINUTES || 30) }}"
+            },
+            {
+              "id": "df1d5dec-c0ca-4256-8a6f-becec2d939e5",
+              "name": "minLeadMinutes",
+              "type": "number",
+              "value": "={{ Number($env.MIN_LEAD_MINUTES || 120) }}"
+            },
+            {
+              "id": "dd6a9d2b-d1b5-485b-81a3-85580549d4bd",
+              "name": "maxDaysAhead",
+              "type": "number",
+              "value": "={{ Number($env.MAX_DAYS_AHEAD || 60) }}"
+            },
+            {
+              "id": "8863a088-cf1a-4ec1-848a-9c995b66da18",
+              "name": "cancelNoticeMinutes",
+              "type": "number",
+              "value": "={{ Number($env.CANCEL_NOTICE_MINUTES || 120) }}"
+            },
+            {
+              "id": "3a70cd9e-c7e3-41fc-8c74-0af0542abf19",
+              "name": "maxActiveBookings",
+              "type": "number",
+              "value": "={{ Number($env.MAX_ACTIVE_BOOKINGS || 3) }}"
+            },
+            {
+              "id": "3640e781-d687-4877-8dfd-74805ed41059",
+              "name": "reminderHours",
+              "type": "number",
+              "value": "={{ Number($env.REMINDER_HOURS || 24) }}"
+            },
+            {
+              "id": "b6b26b35-6ce4-4e0d-8a5e-3aff2808868e",
+              "name": "rateLimitPerMinute",
+              "type": "number",
+              "value": "={{ Number($env.RATE_LIMIT_PER_MINUTE || 8) }}"
+            },
+            {
+              "id": "3f8de4fe-d1ff-4b57-8615-77767c2e5196",
+              "name": "maxMessageChars",
+              "type": "number",
+              "value": "={{ Number($env.MAX_MESSAGE_CHARS || 1000) }}"
+            },
+            {
+              "id": "0f2982be-4a36-40c8-805a-beace756af9c",
+              "name": "handoffPauseMinutes",
+              "type": "number",
+              "value": "={{ Number($env.HANDOFF_PAUSE_MINUTES || 120) }}"
+            },
+            {
+              "id": "63e2ba04-893f-425e-89a8-32dfdf783525",
+              "name": "leaseSeconds",
+              "type": "number",
+              "value": "={{ Number($env.LEASE_SECONDS || 300) }}"
+            },
+            {
+              "id": "ca9e5b3d-88d0-44d3-884f-c24dd7d5a516",
+              "name": "maxAttempts",
+              "type": "number",
+              "value": "={{ Number($env.MAX_ATTEMPTS || 3) }}"
+            },
+            {
+              "id": "37e9b69c-70ad-4560-8c61-102ed4453152",
+              "name": "calendarMaxAttempts",
+              "type": "number",
+              "value": "={{ Number($env.CALENDAR_MAX_ATTEMPTS || 8) }}"
+            },
+            {
+              "id": "a85e34a8-c7a1-44b4-8679-e4203ed79b71",
+              "name": "retentionDays",
+              "type": "number",
+              "value": "={{ Number($env.RETENTION_DAYS || 90) }}"
+            },
+            {
+              "id": "266cbef1-7c64-49a5-8582-98fd18a4c124",
+              "name": "agentMaxIterations",
+              "type": "number",
+              "value": "={{ Number($env.AGENT_MAX_ITERATIONS || 8) }}"
+            },
+            {
+              "id": "7a0b7114-ef2d-42f3-8fd2-fcc2ea87cb2e",
+              "name": "memoryWindow",
+              "type": "number",
+              "value": "={{ Number($env.MEMORY_WINDOW || 10) }}"
+            },
+            {
+              "id": "57083422-ab1c-438f-85a7-f332604638ac",
+              "name": "staffChatId",
+              "type": "string",
+              "value": "={{ $env.STAFF_CHAT_ID || '' }}"
+            },
+            {
+              "id": "7738ca5a-8f23-41b8-8123-de7b95dcbea7",
+              "name": "calendarBaseUrl",
+              "type": "string",
+              "value": "={{ $env.GOOGLE_CALENDAR_BASE_URL || 'https://www.googleapis.com' }}"
+            },
+            {
+              "id": "980b5203-45ed-4dcc-8532-65db65fb6393",
+              "name": "calendarId",
+              "type": "string",
+              "value": "={{ $env.GOOGLE_CALENDAR_ID || 'primary' }}"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "0cf4fe4f-ce0e-49d1-810e-77bce48a8892",
+      "name": "Claim due reminders",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        480,
+        0
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "UPDATE appointments a SET reminded_at = now(), updated_at = now()\nFROM services s\nWHERE s.id = a.service_id AND a.status = 'booked' AND a.reminded_at IS NULL\n  AND a.starts_at > now() AND a.starts_at <= now() + make_interval(hours => $1)\n  AND a.created_at < now() - interval '2 hours'\nRETURNING a.id, a.chat_id, s.name AS service, to_char(a.starts_at AT TIME ZONE $2, 'YYYY-MM-DD\"T\"HH24:MI') AS start_local;",
+        "options": {
+          "queryReplacement": "={{ [$json.reminderHours, $json.timezone] }}"
+        }
+      },
+      "credentials": {
+        "postgres": {
+          "id": "cred-postgres",
+          "name": "Booking database"
+        }
+      },
+      "alwaysOutputData": true,
+      "notes": "At most once per appointment. Bookings made in the last 2 hours get no reminder (the customer just booked)."
+    },
+    {
+      "id": "3b048ccd-d9c9-4f8e-8e4d-acc331ee7ddf",
+      "name": "Any reminders?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        680,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "43729c0a-2b96-4c96-8d77-2695b6a1b586",
+              "leftValue": "={{ $json.id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "686d4f5c-ea8c-448d-8d4d-ac5ff067bb20",
+      "name": "Reminder text",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        880,
+        0
+      ],
+      "parameters": {
+        "jsCode": "// ---- wallclock helpers (src/lib/wallclock.js, prepended by the build to the Code nodes that need it) ----\n// Every time in the tools is LOCAL business time, written \"YYYY-MM-DDTHH:MM\". Here such a time is a number of\n// minutes on a plain calendar with no time zone, so the arithmetic (weekday, + 30 min, same day?) is exact and\n// needs no tz library. The conversion to and from UTC happens in Postgres (AT TIME ZONE), with real tz rules.\nconst WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];\nconst MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];\n\n/** \"2026-12-15\" or \"2026-12-15T10:30\" (also \"2026-12-15 10:30\", seconds ignored) -> minutes, or null if invalid. */\nfunction parseLocal(value) {\n  const m = /^(\\d{4})-(\\d{2})-(\\d{2})(?:[T ](\\d{2}):(\\d{2})(?::\\d{2}(?:\\.\\d+)?)?)?$/.exec(String(value ?? '').trim());\n  if (!m) return null;\n  const [y, mo, d, h = '00', mi = '00'] = m.slice(1);\n  if (Number(h) > 23 || Number(mi) > 59) return null;\n  const ms = Date.UTC(Number(y), Number(mo) - 1, Number(d), Number(h), Number(mi));\n  const back = new Date(ms);\n  if (back.getUTCFullYear() !== Number(y) || back.getUTCMonth() !== Number(mo) - 1 || back.getUTCDate() !== Number(d)) return null;\n  return ms / 60000;\n}\nconst toLocal = (min) => new Date(min * 60000).toISOString().slice(0, 16); // minutes -> \"YYYY-MM-DDTHH:MM\"\nconst toDate = (min) => toLocal(min).slice(0, 10);\nconst toTime = (min) => toLocal(min).slice(11, 16);\nconst startOfDay = (min) => Math.floor(min / 1440) * 1440;\nconst isoWeekday = (min) => ((new Date(min * 60000).getUTCDay() + 6) % 7) + 1; // 1 = Monday ... 7 = Sunday\nconst hhmm = (s) => { const [h, m] = String(s).split(':').map(Number); return h * 60 + m; }; // \"09:30\" -> 570\nconst humanDay = (min) => { const d = new Date(min * 60000); return `${WEEKDAYS[isoWeekday(min) - 1]} ${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}`; };\nconst humanWhen = (min) => `${humanDay(min)} at ${toTime(min)}`;\n\n/** Opening hours rows [{weekday, opens, closes}] -> \"Mon-Fri 09:00-18:00, Sat 10:00-16:00, Sun closed\". */\nfunction describeHours(hours) {\n  const byDay = WEEKDAYS.map((_, i) => hours.filter((h) => Number(h.weekday) === i + 1)\n    .sort((a, b) => hhmm(a.opens) - hhmm(b.opens))\n    .map((h) => `${String(h.opens).slice(0, 5)}-${String(h.closes).slice(0, 5)}`).join(', ') || 'closed');\n  const parts = [];\n  for (let i = 0; i < 7;) {\n    let j = i;\n    while (j + 1 < 7 && byDay[j + 1] === byDay[i]) j++;\n    const name = (k) => WEEKDAYS[k].slice(0, 3);\n    parts.push(`${i === j ? name(i) : `${name(i)}-${name(j)}`} ${byDay[i]}`);\n    i = j + 1;\n  }\n  return parts.join(', ');\n}\n\nfunction money(cents, currency = 'EUR') {\n  try {\n    return new Intl.NumberFormat('en-GB', { style: 'currency', currency }).format(cents / 100);\n  } catch {\n    return `${(cents / 100).toFixed(2)} ${currency}`;\n  }\n}\n// ---- end of wallclock helpers ----\n\n// n8n Code node \"Reminder text\" (run once for all items).\n// Input: appointments just claimed for a reminder (reminded_at was set in the same statement, so each\n// appointment is reminded at most once even if two maintenance runs overlap).\nconst config = $('Config').first().json;\nconst esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');\n\nreturn $input.all().map((item, i) => {\n  const a = item.json;\n  const when = humanWhen(parseLocal(a.start_local));\n  return {\n    json: {\n      appointmentId: Number(a.id),\n      chatId: Number(a.chat_id),\n      text: `Reminder: your ${esc(a.service)} at ${esc(config.businessName)} is on ${when} (booking #${a.id}). `\n        + `Can't make it? Reply \"cancel\" (free until ${config.cancelNoticeMinutes} minutes before) or call ${esc(config.businessPhone)}.`,\n    },\n    pairedItem: { item: i },\n  };\n});\n"
+      }
+    },
+    {
+      "id": "22d5556d-668b-4028-8351-39a62a7520ed",
+      "name": "Send reminder",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1080,
+        0
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "sendMessage",
+        "chatId": "={{ $json.chatId }}",
+        "text": "={{ $json.text }}",
+        "additionalFields": {
+          "appendAttribution": false,
+          "parse_mode": "HTML"
+        }
+      },
+      "credentials": {
+        "telegramApi": {
+          "id": "cred-telegram",
+          "name": "Telegram bot"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 1000,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "7b7f61bc-0063-47ca-8b46-4c23a406960c",
+      "name": "Calendar work",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        0,
+        460
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT a.id FROM appointments a\nWHERE ((a.status = 'booked' AND a.calendar_status IN ('pending', 'failed'))\n    OR (a.status = 'cancelled' AND a.calendar_status IN ('pending', 'synced', 'failed')))\n  AND a.calendar_attempts < $1\n  AND (a.calendar_next_attempt_at <= now() OR $2)\n  AND (a.calendar_claimed_at IS NULL OR a.calendar_claimed_at < now() - interval '2 minutes')\n  AND (a.updated_at < now() - interval '20 seconds' OR $2)\nORDER BY a.id\nLIMIT 50;",
+        "options": {
+          "queryReplacement": "={{ [$('Config').first().json.calendarMaxAttempts, ($('Config').first().json.body?.force === true)] }}"
+        }
+      },
+      "credentials": {
+        "postgres": {
+          "id": "cred-postgres",
+          "name": "Booking database"
+        }
+      },
+      "executeOnce": true,
+      "alwaysOutputData": true
+    },
+    {
+      "id": "9587ccba-7915-4389-87c4-8fb7a281a8fd",
+      "name": "Any calendar work?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        200,
+        460
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "87c1633b-06d7-47a0-8b85-627d88581c79",
+              "leftValue": "={{ $json.id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "86a8abfb-2a92-4ca0-8857-bf7d55459555",
+      "name": "Sync calendar",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.1,
+      "position": [
+        400,
+        460
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "value": "BookCalendar00001",
+          "mode": "id"
+        },
+        "mode": "each",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "onError": "continueRegularOutput",
+      "alwaysOutputData": true,
+      "notes": "One appointment at a time; a failure does not stop the others."
+    },
+    {
+      "id": "6c25aad0-336b-4171-86d1-41228299bcd3",
+      "name": "Stuck chats",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        680,
+        460
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT c.chat_id FROM chats c\nWHERE (c.lease_until IS NULL OR c.lease_until < now())\n  AND EXISTS (SELECT 1 FROM updates u\n              WHERE u.chat_id = c.chat_id AND u.status IN ('pending', 'processing')\n                AND u.received_at < now() - make_interval(secs => $1))\nORDER BY c.chat_id\nLIMIT 100;",
+        "options": {
+          "queryReplacement": "={{ [($('Config').first().json.body?.force === true) ? 0 : 30] }}"
+        }
+      },
+      "credentials": {
+        "postgres": {
+          "id": "cred-postgres",
+          "name": "Booking database"
+        }
+      },
+      "executeOnce": true,
+      "alwaysOutputData": true
+    },
+    {
+      "id": "2c884ee1-23a8-4fa4-8b3c-563cd24c11ca",
+      "name": "Any stuck?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        880,
+        460
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "768e900b-5ea4-4ef0-8fa6-1a4209ebae38",
+              "leftValue": "={{ $json.chat_id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "741ea0f1-7321-415a-88e9-d51fefe5990a",
+      "name": "Restart chat",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.1,
+      "position": [
+        1080,
+        460
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "value": "BookProcessMsg001",
+          "mode": "id"
+        },
+        "mode": "each",
+        "options": {
+          "waitForSubWorkflow": false
+        }
+      }
+    },
+    {
+      "id": "728ee577-73cb-49f0-8390-3f1350248160",
+      "name": "Purge old messages",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        1360,
+        0
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH gone AS (\n  DELETE FROM updates\n  WHERE status IN ('done', 'failed') AND received_at < now() - make_interval(days => $1)\n  RETURNING 1\n)\nSELECT count(*)::int AS purged FROM gone;",
+        "options": {
+          "queryReplacement": "={{ [$('Config').first().json.retentionDays] }}"
+        }
+      },
+      "credentials": {
+        "postgres": {
+          "id": "cred-postgres",
+          "name": "Booking database"
+        }
+      },
+      "executeOnce": true
+    },
+    {
+      "id": "72275f4a-0bb1-4278-8baf-d762a25d8503",
+      "name": "Summary",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1560,
+        0
+      ],
+      "parameters": {
+        "jsCode": "// n8n Code node \"Summary\" (run once for all items).\n// What this maintenance run did. It is also the answer of the on-demand webhook.\nconst rows = (name) => $(name).all().map((i) => i.json).filter((r) => r.id != null || r.chat_id != null);\nreturn [{\n  json: {\n    reminded: rows('Claim due reminders').map((r) => Number(r.id)),\n    calendarRetried: rows('Calendar work').map((r) => Number(r.id)),\n    chatsRestarted: rows('Stuck chats').map((r) => Number(r.chat_id)),\n    purgedUpdates: Number($('Purge old messages').first().json.purged ?? 0),\n  },\n}];\n"
+      }
+    }
+  ],
+  "connections": {
+    "Every minute": {
+      "main": [
+        [
+          {
+            "node": "Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run now": {
+      "main": [
+        [
+          {
+            "node": "Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Config": {
+      "main": [
+        [
+          {
+            "node": "Claim due reminders",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Claim due reminders": {
+      "main": [
+        [
+          {
+            "node": "Any reminders?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Any reminders?": {
+      "main": [
+        [
+          {
+            "node": "Reminder text",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Calendar work",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reminder text": {
+      "main": [
+        [
+          {
+            "node": "Send reminder",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send reminder": {
+      "main": [
+        [
+          {
+            "node": "Calendar work",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Calendar work": {
+      "main": [
+        [
+          {
+            "node": "Any calendar work?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Any calendar work?": {
+      "main": [
+        [
+          {
+            "node": "Sync calendar",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Stuck chats",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sync calendar": {
+      "main": [
+        [
+          {
+            "node": "Stuck chats",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Stuck chats": {
+      "main": [
+        [
+          {
+            "node": "Any stuck?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Any stuck?": {
+      "main": [
+        [
+          {
+            "node": "Restart chat",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Purge old messages",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Restart chat": {
+      "main": [
+        [
+          {
+            "node": "Purge old messages",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Purge old messages": {
+      "main": [
+        [
+          {
+            "node": "Summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataErrorExecution": "all",
+    "saveDataSuccessExecution": "all",
+    "errorWorkflow": "BookErrorAlert001"
+  },
+  "pinData": {},
+  "active": false,
+  "tags": []
+}
