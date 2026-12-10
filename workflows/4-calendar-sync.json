@@ -1,0 +1,644 @@
+{
+  "id": "BookCalendar00001",
+  "name": "Booking 4/6: calendar sync (one appointment)",
+  "nodes": [
+    {
+      "id": "185d43c7-568b-4761-8ede-59078ad5c4d6",
+      "name": "1 · Claim the appointment",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        -130
+      ],
+      "parameters": {
+        "content": "## 1 · Claim the appointment\n2-minute lease: two runs never sync one appointment",
+        "width": 820,
+        "height": 290,
+        "color": 5
+      }
+    },
+    {
+      "id": "5b85071c-60da-4a77-8405-ca5b098448e6",
+      "name": "2 · Call Google",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        840,
+        -230
+      ],
+      "parameters": {
+        "content": "## 2 · Call Google\nCreate with a fixed id (409 = done); delete (404/410 = gone)",
+        "width": 420,
+        "height": 490,
+        "color": 6
+      }
+    },
+    {
+      "id": "72e2fc76-60c2-4514-8bd0-316edd4dd81a",
+      "name": "3 · Record the outcome",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        330
+      ],
+      "parameters": {
+        "content": "## 3 · Record the outcome\nBackoff 1, 2, 4 ... 60 min; staff told when it gives up",
+        "width": 820,
+        "height": 290,
+        "color": 4
+      }
+    },
+    {
+      "id": "9fc7627f-0673-42ac-8dc8-9fb120f99cf0",
+      "name": "About",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        840,
+        400
+      ],
+      "parameters": {
+        "content": "## Mirror one appointment to Google Calendar\nThe booking is already safe in Postgres; this only copies it. The event id is chosen at booking time, so a retried create gets **409** and counts as done, never a duplicate. Failures back off (1, 2, 4 ... 60 min) and *Maintenance* retries them; after CALENDAR_MAX_ATTEMPTS the staff group is told.",
+        "width": 600,
+        "height": 220,
+        "color": 7
+      }
+    },
+    {
+      "id": "ceaea48e-dbc7-4a4c-8832-56b29598aeac",
+      "name": "Appointment id",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "inputSource": "passthrough"
+      }
+    },
+    {
+      "id": "173bef5e-68d3-422e-84af-1836eff88c06",
+      "name": "Config",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        200,
+        0
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "fd2ddeae-6045-4a8c-8262-c49189683aca",
+              "name": "businessName",
+              "type": "string",
+              "value": "={{ $env.BUSINESS_NAME || 'Northside Barbers' }}"
+            },
+            {
+              "id": "b4e142c8-2665-4d02-8a53-d75e5a1760e0",
+              "name": "businessAddress",
+              "type": "string",
+              "value": "={{ $env.BUSINESS_ADDRESS || 'Kerkstraat 12, Amsterdam' }}"
+            },
+            {
+              "id": "c881d9ca-66ea-4054-872d-b6606edcabed",
+              "name": "businessPhone",
+              "type": "string",
+              "value": "={{ $env.BUSINESS_PHONE || '+31 20 123 4567' }}"
+            },
+            {
+              "id": "ddcb5a1d-797c-4d0d-8c35-5934662ffae8",
+              "name": "timezone",
+              "type": "string",
+              "value": "={{ $env.BUSINESS_TIMEZONE || 'Europe/Amsterdam' }}"
+            },
+            {
+              "id": "736fdf56-2a45-43a1-87b8-c3b017fdf033",
+              "name": "currency",
+              "type": "string",
+              "value": "={{ $env.CURRENCY || 'EUR' }}"
+            },
+            {
+              "id": "c981ba16-268d-46bb-8286-ca0ad14420d7",
+              "name": "nowLocal",
+              "type": "string",
+              "value": "={{ $now.setZone($env.BUSINESS_TIMEZONE || 'Europe/Amsterdam').toFormat(\"yyyy-MM-dd'T'HH:mm\") }}"
+            },
+            {
+              "id": "639bfeed-0b28-4e80-8e46-1c9c9bf8ef51",
+              "name": "slotStepMinutes",
+              "type": "number",
+              "value": "={{ Number($env.SLOT_STEP_MINUTES || 30) }}"
+            },
+            {
+              "id": "df1d5dec-c0ca-4256-8a6f-becec2d939e5",
+              "name": "minLeadMinutes",
+              "type": "number",
+              "value": "={{ Number($env.MIN_LEAD_MINUTES || 120) }}"
+            },
+            {
+              "id": "dd6a9d2b-d1b5-485b-81a3-85580549d4bd",
+              "name": "maxDaysAhead",
+              "type": "number",
+              "value": "={{ Number($env.MAX_DAYS_AHEAD || 60) }}"
+            },
+            {
+              "id": "8863a088-cf1a-4ec1-848a-9c995b66da18",
+              "name": "cancelNoticeMinutes",
+              "type": "number",
+              "value": "={{ Number($env.CANCEL_NOTICE_MINUTES || 120) }}"
+            },
+            {
+              "id": "3a70cd9e-c7e3-41fc-8c74-0af0542abf19",
+              "name": "maxActiveBookings",
+              "type": "number",
+              "value": "={{ Number($env.MAX_ACTIVE_BOOKINGS || 3) }}"
+            },
+            {
+              "id": "3640e781-d687-4877-8dfd-74805ed41059",
+              "name": "reminderHours",
+              "type": "number",
+              "value": "={{ Number($env.REMINDER_HOURS || 24) }}"
+            },
+            {
+              "id": "b6b26b35-6ce4-4e0d-8a5e-3aff2808868e",
+              "name": "rateLimitPerMinute",
+              "type": "number",
+              "value": "={{ Number($env.RATE_LIMIT_PER_MINUTE || 8) }}"
+            },
+            {
+              "id": "3f8de4fe-d1ff-4b57-8615-77767c2e5196",
+              "name": "maxMessageChars",
+              "type": "number",
+              "value": "={{ Number($env.MAX_MESSAGE_CHARS || 1000) }}"
+            },
+            {
+              "id": "0f2982be-4a36-40c8-805a-beace756af9c",
+              "name": "handoffPauseMinutes",
+              "type": "number",
+              "value": "={{ Number($env.HANDOFF_PAUSE_MINUTES || 120) }}"
+            },
+            {
+              "id": "63e2ba04-893f-425e-89a8-32dfdf783525",
+              "name": "leaseSeconds",
+              "type": "number",
+              "value": "={{ Number($env.LEASE_SECONDS || 300) }}"
+            },
+            {
+              "id": "ca9e5b3d-88d0-44d3-884f-c24dd7d5a516",
+              "name": "maxAttempts",
+              "type": "number",
+              "value": "={{ Number($env.MAX_ATTEMPTS || 3) }}"
+            },
+            {
+              "id": "37e9b69c-70ad-4560-8c61-102ed4453152",
+              "name": "calendarMaxAttempts",
+              "type": "number",
+              "value": "={{ Number($env.CALENDAR_MAX_ATTEMPTS || 8) }}"
+            },
+            {
+              "id": "a85e34a8-c7a1-44b4-8679-e4203ed79b71",
+              "name": "retentionDays",
+              "type": "number",
+              "value": "={{ Number($env.RETENTION_DAYS || 90) }}"
+            },
+            {
+              "id": "266cbef1-7c64-49a5-8582-98fd18a4c124",
+              "name": "agentMaxIterations",
+              "type": "number",
+              "value": "={{ Number($env.AGENT_MAX_ITERATIONS || 8) }}"
+            },
+            {
+              "id": "7a0b7114-ef2d-42f3-8fd2-fcc2ea87cb2e",
+              "name": "memoryWindow",
+              "type": "number",
+              "value": "={{ Number($env.MEMORY_WINDOW || 10) }}"
+            },
+            {
+              "id": "57083422-ab1c-438f-85a7-f332604638ac",
+              "name": "staffChatId",
+              "type": "string",
+              "value": "={{ $env.STAFF_CHAT_ID || '' }}"
+            },
+            {
+              "id": "7738ca5a-8f23-41b8-8123-de7b95dcbea7",
+              "name": "calendarBaseUrl",
+              "type": "string",
+              "value": "={{ $env.GOOGLE_CALENDAR_BASE_URL || 'https://www.googleapis.com' }}"
+            },
+            {
+              "id": "980b5203-45ed-4dcc-8532-65db65fb6393",
+              "name": "calendarId",
+              "type": "string",
+              "value": "={{ $env.GOOGLE_CALENDAR_ID || 'primary' }}"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "206c3985-e03b-4907-8a7d-801a57973368",
+      "name": "Claim appointment",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        400,
+        0
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "UPDATE appointments a\nSET calendar_claimed_at = now(), calendar_attempts = a.calendar_attempts + 1, updated_at = now()\nFROM services s, staff st\nWHERE a.id = $1 AND s.id = a.service_id AND st.id = a.staff_id\n  AND ((a.status = 'booked' AND a.calendar_status IN ('pending', 'failed'))\n    OR (a.status = 'cancelled' AND a.calendar_status IN ('pending', 'synced', 'failed')))\n  AND (a.calendar_claimed_at IS NULL OR a.calendar_claimed_at < now() - interval '2 minutes')\nRETURNING a.id, a.status, a.calendar_event_id, a.calendar_attempts, a.customer_name, a.customer_phone,\n          s.name AS service_name, st.name AS staff_name,\n          to_char(a.starts_at AT TIME ZONE $2, 'YYYY-MM-DD\"T\"HH24:MI') AS start_local, to_char(a.ends_at AT TIME ZONE $2, 'YYYY-MM-DD\"T\"HH24:MI') AS end_local;",
+        "options": {
+          "queryReplacement": "={{ [Number($json.appointmentId ?? $json.id), $json.timezone] }}"
+        }
+      },
+      "credentials": {
+        "postgres": {
+          "id": "cred-postgres",
+          "name": "Booking database"
+        }
+      },
+      "notes": "No row = nothing to do, or another run is syncing it right now."
+    },
+    {
+      "id": "da233d42-9d6a-4f1e-8954-7ab22cb6e946",
+      "name": "Calendar request",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        600,
+        0
+      ],
+      "parameters": {
+        "jsCode": "// n8n Code node \"Calendar request\" (run once for all items).\n// Input: one claimed appointment. Decides what Google Calendar needs:\n//   booked    -> create the event, with the id we chose at booking time (a retry gets 409 instead of a duplicate)\n//   cancelled -> delete that event (404/410 = already gone, also fine)\n// Times are sent as local wall-clock time plus the time zone name; Google applies the zone rules.\nconst config = $('Config').first().json;\n\nconst out = [];\nfor (const item of $input.all()) {\n  const a = item.json;\n  const base = { appointmentId: Number(a.id), eventId: a.calendar_event_id, attempt: Number(a.calendar_attempts) };\n  if (a.status === 'cancelled') {\n    out.push({ json: { ...base, action: 'delete' } });\n    continue;\n  }\n  out.push({\n    json: {\n      ...base,\n      action: 'create',\n      event: {\n        id: a.calendar_event_id,\n        summary: `${a.service_name}: ${a.customer_name}`,\n        description: `Booked via the Telegram assistant.\\nBooking #${a.id}\\nCustomer: ${a.customer_name}, ${a.customer_phone}\\nWith: ${a.staff_name}`,\n        start: { dateTime: `${a.start_local}:00`, timeZone: config.timezone },\n        end: { dateTime: `${a.end_local}:00`, timeZone: config.timezone },\n        extendedProperties: { private: { bookingId: String(a.id), source: 'n8n-ai-booking-agent' } },\n        reminders: { useDefault: true },\n      },\n    },\n  });\n}\nreturn out;\n"
+      }
+    },
+    {
+      "id": "1832a861-93ab-4b5f-8c65-000587ef96e9",
+      "name": "Create or delete",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        900,
+        0
+      ],
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "7ee402df-d985-43a0-820e-91ed59fb76b6",
+                    "leftValue": "={{ $json.action }}",
+                    "rightValue": "create",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "create"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "cd618cb5-2338-4f45-817d-4a239c89c1b9",
+                    "leftValue": "={{ $json.action }}",
+                    "rightValue": "delete",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "delete"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "7b4a8e3a-c3a9-408c-8821-2bb67abddba4",
+      "name": "Google: create event",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1100,
+        -100
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Config').first().json.calendarBaseUrl }}/calendar/v3/calendars/{{ encodeURIComponent($('Config').first().json.calendarId) }}/events",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleCalendarOAuth2Api",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.event) }}",
+        "options": {
+          "timeout": 15000,
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true
+            }
+          }
+        }
+      },
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "cred-google-calendar",
+          "name": "Google Calendar"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "2df3b18c-d0da-4e31-8064-d85837803901",
+      "name": "Google: delete event",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1100,
+        100
+      ],
+      "parameters": {
+        "method": "DELETE",
+        "url": "={{ $('Config').first().json.calendarBaseUrl }}/calendar/v3/calendars/{{ encodeURIComponent($('Config').first().json.calendarId) }}/events/{{ $json.eventId }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleCalendarOAuth2Api",
+        "options": {
+          "timeout": 15000,
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true
+            }
+          }
+        }
+      },
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "cred-google-calendar",
+          "name": "Google Calendar"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "f8540aea-0e93-466d-84e6-2ab269946ab5",
+      "name": "Sync outcome",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        0,
+        460
+      ],
+      "parameters": {
+        "jsCode": "// Reads Google's answer (full response, never thrown) and decides what to store.\nconst config = $('Config').first().json;\nconst req = $('Calendar request').first().json;\nconst r = $input.first().json;\nconst status = Number(r.statusCode || 0);\nconst ok = req.action === 'create' ? [200, 201, 409].includes(status) : [200, 204, 404, 410].includes(status);\nconst detail = r.body?.error?.message || r.error?.message || r.error || '';\nconst backoff = Math.min(60, 2 ** Math.max(0, req.attempt - 1));\nreturn [{ json: {\n  appointmentId: req.appointmentId,\n  calendarStatus: ok ? (req.action === 'create' ? 'synced' : 'deleted') : 'failed',\n  error: ok ? null : `${req.action} failed: ${status ? `HTTP ${status}` : 'no response'} ${String(detail).slice(0, 200)}`.trim(),\n  retryInMinutes: ok ? 0 : backoff,\n  gaveUp: !ok && req.attempt >= config.calendarMaxAttempts,\n} }];"
+      }
+    },
+    {
+      "id": "5387a0f1-fe32-40c6-8392-970ec872b9ad",
+      "name": "Save sync result",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        200,
+        460
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "UPDATE appointments\nSET calendar_status = $2, calendar_error = $3, calendar_claimed_at = NULL,\n    calendar_next_attempt_at = now() + make_interval(mins => $4), updated_at = now()\nWHERE id = $1\nRETURNING id, calendar_status;",
+        "options": {
+          "queryReplacement": "={{ [$json.appointmentId, $json.calendarStatus, $json.error, $json.retryInMinutes] }}"
+        }
+      },
+      "credentials": {
+        "postgres": {
+          "id": "cred-postgres",
+          "name": "Booking database"
+        }
+      },
+      "notes": "If the booking was cancelled while its event was being created, the row is now cancelled + synced, which Maintenance picks up and deletes."
+    },
+    {
+      "id": "c6579c75-3448-4cde-894f-013f277224d6",
+      "name": "Gave up?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        400,
+        460
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "13cea343-aee0-4be8-8779-7f44066d6666",
+              "leftValue": "={{ $('Sync outcome').first().json.gaveUp }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "edc3618e-c347-4161-89c9-8c2f4c265cbc",
+      "name": "Tell staff",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        600,
+        460
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "sendMessage",
+        "chatId": "={{ $('Config').first().json.staffChatId }}",
+        "text": "={{ '<b>Calendar sync gave up</b> for booking #' + $('Sync outcome').first().json.appointmentId + ' after ' + $('Calendar request').first().json.attempt + ' attempts: ' + $('Sync outcome').first().json.error + '. The booking itself is fine; add it to the calendar by hand.' }}",
+        "additionalFields": {
+          "appendAttribution": false,
+          "parse_mode": "HTML"
+        }
+      },
+      "credentials": {
+        "telegramApi": {
+          "id": "cred-telegram",
+          "name": "Telegram bot"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 1000,
+      "onError": "continueRegularOutput"
+    }
+  ],
+  "connections": {
+    "Appointment id": {
+      "main": [
+        [
+          {
+            "node": "Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Config": {
+      "main": [
+        [
+          {
+            "node": "Claim appointment",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Claim appointment": {
+      "main": [
+        [
+          {
+            "node": "Calendar request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Calendar request": {
+      "main": [
+        [
+          {
+            "node": "Create or delete",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create or delete": {
+      "main": [
+        [
+          {
+            "node": "Google: create event",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Google: delete event",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google: create event": {
+      "main": [
+        [
+          {
+            "node": "Sync outcome",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google: delete event": {
+      "main": [
+        [
+          {
+            "node": "Sync outcome",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sync outcome": {
+      "main": [
+        [
+          {
+            "node": "Save sync result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save sync result": {
+      "main": [
+        [
+          {
+            "node": "Gave up?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gave up?": {
+      "main": [
+        [
+          {
+            "node": "Tell staff",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataErrorExecution": "all",
+    "saveDataSuccessExecution": "all",
+    "errorWorkflow": "BookErrorAlert001"
+  },
+  "pinData": {},
+  "active": false,
+  "tags": []
+}
